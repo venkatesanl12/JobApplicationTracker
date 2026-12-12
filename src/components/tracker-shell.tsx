@@ -1,0 +1,471 @@
+"use client";
+
+import React, { useCallback, useMemo, useState } from "react";
+import {
+  BarChart3,
+  BellRing,
+  Briefcase,
+  CalendarClock,
+  CheckCircle2,
+  Columns3,
+  FileSpreadsheet,
+  Kanban,
+  Moon,
+  Plus,
+  Search,
+  Sun,
+  Table2,
+  TrendingUp,
+} from "lucide-react";
+import type { ApplicationDTO, StageDTO } from "@/lib/types";
+import { cn, isOverdue } from "@/lib/utils";
+import { AddApplicationDialog } from "./add-application-dialog";
+import { AnalyticsDashboard } from "./analytics-dashboard";
+import { ApplicationDrawer } from "./application-drawer";
+import { ApplicationsTable } from "./applications-table";
+import { CsvDialog } from "./csv-dialog";
+import { KanbanBoard } from "./kanban-board";
+import { ManageStagesDialog } from "./manage-stages-dialog";
+import { ScheduleView } from "./schedule-view";
+import { Button } from "./ui/button";
+import { Input } from "./ui/input";
+import { Select } from "./ui/select";
+import { Tabs, TabsList, TabsTrigger } from "./ui/tabs";
+
+interface TrackerShellProps {
+  initialStages: StageDTO[];
+  initialApplications: ApplicationDTO[];
+}
+
+export function TrackerShell({
+  initialStages,
+  initialApplications,
+}: TrackerShellProps) {
+  const [stages, setStages] = useState<StageDTO[]>(initialStages);
+  const [applications, setApplications] = useState<ApplicationDTO[]>(initialApplications);
+  const [activeTab, setActiveTab] = useState<"kanban" | "analytics" | "table" | "schedule">("kanban");
+
+  const [search, setSearch] = useState("");
+  const [stageFilter, setStageFilter] = useState("all");
+  const [priorityFilter, setPriorityFilter] = useState("all");
+  const [workModeFilter, setWorkModeFilter] = useState("all");
+  const [overdueOnly, setOverdueOnly] = useState(false);
+
+  const [selectedAppId, setSelectedAppId] = useState<number | null>(null);
+  const [addDialogOpen, setAddDialogOpen] = useState(false);
+  const [addInitialStage, setAddInitialStage] = useState<string>(initialStages[0]?.id ?? "wishlist");
+  const [stagesDialogOpen, setStagesDialogOpen] = useState(false);
+  const [csvDialogOpen, setCsvDialogOpen] = useState(false);
+  const [isDark, setIsDark] = useState(true);
+
+  const refreshWorkspace = useCallback(async () => {
+    const res = await fetch("/api/workspace", { cache: "no-store" });
+    if (res.ok) {
+      const data = await res.json();
+      setStages(data.stages);
+      setApplications(data.applications);
+    }
+  }, []);
+
+  const selectedApplication = useMemo(
+    () => applications.find((a) => a.id === selectedAppId) ?? null,
+    [applications, selectedAppId]
+  );
+
+  const filteredApplications = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return applications.filter((app) => {
+      if (stageFilter !== "all" && app.stageId !== stageFilter) return false;
+      if (priorityFilter !== "all" && app.priority !== priorityFilter) return false;
+      if (workModeFilter !== "all" && app.workMode !== workModeFilter) return false;
+      if (overdueOnly && !isOverdue(app.followUpAt)) return false;
+      if (!q) return true;
+      const haystack = [
+        app.company,
+        app.role,
+        app.location ?? "",
+        app.resumeVersion ?? "",
+        app.notes ?? "",
+        ...(app.tags ?? []),
+      ]
+        .join(" ")
+        .toLowerCase();
+      return haystack.includes(q);
+    });
+  }, [applications, search, stageFilter, priorityFilter, workModeFilter, overdueOnly]);
+
+  const kpis = useMemo(() => {
+    const total = applications.length;
+    const submitted = applications.filter((a) => a.stageId !== "wishlist").length;
+    const responded = applications.filter(
+      (a) =>
+        a.stageId === "screening" ||
+        a.stageId === "interview" ||
+        a.stageId === "offer" ||
+        a.interviews.length > 0
+    ).length;
+    const active = applications.filter(
+      (a) => a.stageId !== "rejected" && a.stageId !== "offer"
+    ).length;
+    const offers = applications.filter((a) => a.stageId === "offer").length;
+    const scheduledRounds = applications.reduce(
+      (sum, a) => sum + a.interviews.filter((i) => i.status === "scheduled").length,
+      0
+    );
+    const overdueFollowUps = applications.filter((a) => isOverdue(a.followUpAt)).length;
+    const responseRate = submitted > 0 ? Math.round((responded / submitted) * 100) : 0;
+
+    return {
+      total,
+      active,
+      responseRate,
+      scheduledRounds,
+      offers,
+      overdueFollowUps,
+    };
+  }, [applications]);
+
+  async function handleMoveStage(
+    applicationId: number,
+    targetStageId: string,
+    targetPosition?: number
+  ) {
+    // Optimistic update for snappy Kanban drag-and-drop
+    setApplications((prev) =>
+      prev.map((a) =>
+        a.id === applicationId
+          ? {
+              ...a,
+              stageId: targetStageId,
+              position: targetPosition ?? a.position,
+            }
+          : a
+      )
+    );
+
+    const res = await fetch(`/api/applications/${applicationId}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        stageId: targetStageId,
+        ...(targetPosition !== undefined ? { position: targetPosition } : {}),
+      }),
+    });
+
+    if (res.ok) {
+      await refreshWorkspace();
+    } else {
+      await refreshWorkspace();
+    }
+  }
+
+  async function handleUpdateInterviewStatus(
+    applicationId: number,
+    interviewId: number,
+    status: "scheduled" | "completed" | "cancelled"
+  ) {
+    await fetch(`/api/applications/${applicationId}/interviews`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ interviewId, status }),
+    });
+    await refreshWorkspace();
+  }
+
+  async function handleSnoozeFollowUp(applicationId: number, nextDateIso: string | null) {
+    await fetch(`/api/applications/${applicationId}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ followUpAt: nextDateIso }),
+    });
+    await refreshWorkspace();
+  }
+
+  function toggleTheme() {
+    const html = document.documentElement;
+    if (isDark) {
+      html.classList.remove("dark");
+      setIsDark(false);
+    } else {
+      html.classList.add("dark");
+      setIsDark(true);
+    }
+  }
+
+  return (
+    <div className="min-h-screen bg-background text-foreground">
+      {/* Top Header */}
+      <header className="sticky top-0 z-30 border-b border-border bg-background/85 backdrop-blur-md">
+        <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-lg shadow-indigo-500/20">
+              <Briefcase className="h-5 w-5" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <h1 className="text-lg font-bold tracking-tight">CareerFlow</h1>
+                <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-400">
+                  Live Postgres
+                </span>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Job Search Pipeline, Kanban Status & Interview Command Center
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setStagesDialogOpen(true)}
+            >
+              <Columns3 className="h-4 w-4" />
+              Columns
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setCsvDialogOpen(true)}
+            >
+              <FileSpreadsheet className="h-4 w-4" />
+              Import / Export
+            </Button>
+            <Button
+              variant="outline"
+              size="icon"
+              onClick={toggleTheme}
+              title={isDark ? "Switch to light mode" : "Switch to dark mode"}
+            >
+              {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+            </Button>
+            <Button
+              size="sm"
+              onClick={() => {
+                setAddInitialStage(stages[0]?.id ?? "wishlist");
+                setAddDialogOpen(true);
+              }}
+            >
+              <Plus className="h-4 w-4" />
+              Add Application
+            </Button>
+          </div>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-[1600px] space-y-5 px-4 py-5 sm:px-6">
+        {/* KPI Summary Strip */}
+        <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+          <div className="rounded-2xl border border-border bg-card p-4">
+            <div className="flex items-center justify-between text-xs text-muted-foreground">
+              <span>Total Tracked</span>
+              <Briefcase className="h-4 w-4 text-primary" />
+            </div>
+            <p className="mt-2 text-2xl font-bold">{kpis.total}</p>
+            <p className="mt-0.5 text-xs text-muted-foreground">{kpis.active} active in pipeline</p>
+          </div>
+
+          <div className="rounded-2xl border border-border bg-card p-4">
+            <div className="flex items-center justify-between text-xs text-muted-foreground">
+              <span>Response Rate</span>
+              <TrendingUp className="h-4 w-4 text-violet-400" />
+            </div>
+            <p className="mt-2 text-2xl font-bold">{kpis.responseRate}%</p>
+            <p className="mt-0.5 text-xs text-muted-foreground">Submitted roles progressing</p>
+          </div>
+
+          <div className="rounded-2xl border border-border bg-card p-4">
+            <div className="flex items-center justify-between text-xs text-muted-foreground">
+              <span>Upcoming Interviews</span>
+              <CalendarClock className="h-4 w-4 text-amber-400" />
+            </div>
+            <p className="mt-2 text-2xl font-bold">{kpis.scheduledRounds}</p>
+            <p className="mt-0.5 text-xs text-muted-foreground">Scheduled rounds</p>
+          </div>
+
+          <div className="rounded-2xl border border-border bg-card p-4">
+            <div className="flex items-center justify-between text-xs text-muted-foreground">
+              <span>Offers Received</span>
+              <CheckCircle2 className="h-4 w-4 text-emerald-400" />
+            </div>
+            <p className="mt-2 text-2xl font-bold text-emerald-400">{kpis.offers}</p>
+            <p className="mt-0.5 text-xs text-muted-foreground">Ready to review & negotiate</p>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setOverdueOnly((v) => !v)}
+            className={cn(
+              "col-span-2 rounded-2xl border p-4 text-left transition-colors sm:col-span-1 cursor-pointer",
+              overdueOnly
+                ? "border-rose-500 bg-rose-500/10"
+                : "border-border bg-card hover:border-rose-500/50"
+            )}
+          >
+            <div className="flex items-center justify-between text-xs text-muted-foreground">
+              <span>Follow-ups Overdue</span>
+              <BellRing
+                className={cn(
+                  "h-4 w-4",
+                  kpis.overdueFollowUps > 0 ? "text-rose-400" : "text-muted-foreground"
+                )}
+              />
+            </div>
+            <p
+              className={cn(
+                "mt-2 text-2xl font-bold",
+                kpis.overdueFollowUps > 0 ? "text-rose-400" : "text-foreground"
+              )}
+            >
+              {kpis.overdueFollowUps}
+            </p>
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              {overdueOnly ? "Filtering overdue (click to clear)" : "Click to filter overdue"}
+            </p>
+          </button>
+        </section>
+
+        {/* Controls & View Switcher */}
+        <section className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-3.5 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex flex-1 flex-wrap items-center gap-2.5">
+            <div className="relative min-w-[220px] flex-1 max-w-sm">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search company, role, tags, resume..."
+                className="pl-9"
+              />
+            </div>
+
+            <Select
+              value={stageFilter}
+              onChange={(e) => setStageFilter(e.target.value)}
+              className="w-[155px]"
+            >
+              <option value="all">All Stages</option>
+              {stages.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name}
+                </option>
+              ))}
+            </Select>
+
+            <Select
+              value={priorityFilter}
+              onChange={(e) => setPriorityFilter(e.target.value)}
+              className="w-[135px]"
+            >
+              <option value="all">All Priorities</option>
+              <option value="high">High Priority</option>
+              <option value="medium">Medium</option>
+              <option value="low">Low</option>
+            </Select>
+
+            <Select
+              value={workModeFilter}
+              onChange={(e) => setWorkModeFilter(e.target.value)}
+              className="w-[135px]"
+            >
+              <option value="all">All Modes</option>
+              <option value="remote">Remote</option>
+              <option value="hybrid">Hybrid</option>
+              <option value="onsite">On-site</option>
+            </Select>
+          </div>
+
+          <Tabs
+            value={activeTab}
+            onValueChange={(v) =>
+              setActiveTab(v as "kanban" | "analytics" | "table" | "schedule")
+            }
+          >
+            <TabsList>
+              <TabsTrigger value="kanban">
+                <Kanban className="h-3.5 w-3.5" />
+                Kanban
+              </TabsTrigger>
+              <TabsTrigger value="analytics">
+                <BarChart3 className="h-3.5 w-3.5" />
+                Analytics
+              </TabsTrigger>
+              <TabsTrigger value="table">
+                <Table2 className="h-3.5 w-3.5" />
+                Table
+              </TabsTrigger>
+              <TabsTrigger value="schedule">
+                <CalendarClock className="h-3.5 w-3.5" />
+                Schedule
+              </TabsTrigger>
+            </TabsList>
+          </Tabs>
+        </section>
+
+        {/* Active View */}
+        {activeTab === "kanban" && (
+          <KanbanBoard
+            stages={stages}
+            applications={filteredApplications}
+            onSelectApplication={(app) => setSelectedAppId(app.id)}
+            onQuickAdd={(stageId) => {
+              setAddInitialStage(stageId);
+              setAddDialogOpen(true);
+            }}
+            onMoveStage={handleMoveStage}
+          />
+        )}
+
+        {activeTab === "analytics" && (
+          <AnalyticsDashboard stages={stages} applications={filteredApplications} />
+        )}
+
+        {activeTab === "table" && (
+          <ApplicationsTable
+            stages={stages}
+            applications={filteredApplications}
+            onSelectApplication={(app) => setSelectedAppId(app.id)}
+            onMoveStage={(id, targetStageId) => handleMoveStage(id, targetStageId)}
+          />
+        )}
+
+        {activeTab === "schedule" && (
+          <ScheduleView
+            applications={filteredApplications}
+            onSelectApplication={(app) => setSelectedAppId(app.id)}
+            onUpdateInterviewStatus={handleUpdateInterviewStatus}
+            onSnoozeFollowUp={handleSnoozeFollowUp}
+          />
+        )}
+      </main>
+
+      <ApplicationDrawer
+        application={selectedApplication}
+        stages={stages}
+        onClose={() => setSelectedAppId(null)}
+        onRefresh={refreshWorkspace}
+      />
+
+      <AddApplicationDialog
+        open={addDialogOpen}
+        initialStageId={addInitialStage}
+        stages={stages}
+        onClose={() => setAddDialogOpen(false)}
+        onCreated={refreshWorkspace}
+      />
+
+      <ManageStagesDialog
+        open={stagesDialogOpen}
+        stages={stages}
+        onClose={() => setStagesDialogOpen(false)}
+        onRefresh={refreshWorkspace}
+      />
+
+      <CsvDialog
+        open={csvDialogOpen}
+        applications={applications}
+        onClose={() => setCsvDialogOpen(false)}
+        onImported={refreshWorkspace}
+      />
+    </div>
+  );
+}
