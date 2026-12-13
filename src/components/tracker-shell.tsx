@@ -59,7 +59,7 @@ export function TrackerShell({
   const [addInitialStage, setAddInitialStage] = useState<string>(initialStages[0]?.id ?? "wishlist");
   const [stagesDialogOpen, setStagesDialogOpen] = useState(false);
   const [csvDialogOpen, setCsvDialogOpen] = useState(false);
-  const [isDark, setIsDark] = useState(true);
+  const [isDark, setIsDark] = useState(false);
 
   const refreshWorkspace = useCallback(async () => {
     const res = await fetch("/api/workspace", { cache: "no-store" });
