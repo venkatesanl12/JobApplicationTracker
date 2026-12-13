@@ -46,7 +46,7 @@ export function TrackerShell({
 }: TrackerShellProps) {
   const [stages, setStages] = useState<StageDTO[]>(initialStages);
   const [applications, setApplications] = useState<ApplicationDTO[]>(initialApplications);
-  const [activeTab, setActiveTab] = useState<"kanban" | "analytics" | "table" | "schedule" | "about">("kanban");
+  const [activeTab, setActiveTab] = useState<"kanban" | "analytics" | "table" | "schedule" | "about">("about");
 
   const [search, setSearch] = useState("");
   const [stageFilter, setStageFilter] = useState("all");
@@ -222,7 +222,7 @@ export function TrackerShell({
               variant={activeTab === "about" ? "secondary" : "outline"}
               size="sm"
               onClick={() => {
-                setActiveTab((prev) => (prev === "about" ? "kanban" : "about"));
+                setActiveTab("about");
                 window.scrollTo({ top: 0, behavior: "smooth" });
               }}
             >
@@ -395,6 +395,10 @@ export function TrackerShell({
             }
           >
             <TabsList>
+              <TabsTrigger value="about">
+                <Info className="h-3.5 w-3.5" />
+                About Job Tracker
+              </TabsTrigger>
               <TabsTrigger value="kanban">
                 <Kanban className="h-3.5 w-3.5" />
                 Kanban
@@ -410,10 +414,6 @@ export function TrackerShell({
               <TabsTrigger value="schedule">
                 <CalendarClock className="h-3.5 w-3.5" />
                 Schedule
-              </TabsTrigger>
-              <TabsTrigger value="about">
-                <Info className="h-3.5 w-3.5" />
-                About Job Tracker
               </TabsTrigger>
             </TabsList>
           </Tabs>
