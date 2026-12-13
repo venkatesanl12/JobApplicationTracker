@@ -416,7 +416,7 @@ export function AboutGuide({
               Workspace Views
             </CardTitle>
             <CardDescription>
-              Switch between views anytime using the tabs above—your filters apply across every view.
+              Switch between views anytime using the left navigation pane—your filters apply across every view.
             </CardDescription>
           </CardHeader>
           <CardContent className="grid grid-cols-1 gap-3 sm:grid-cols-2">

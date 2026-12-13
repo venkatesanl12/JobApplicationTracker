@@ -4,7 +4,6 @@ import React, { useCallback, useMemo, useState } from "react";
 import {
   BarChart3,
   BellRing,
-  BookOpen,
   Briefcase,
   CalendarClock,
   CheckCircle2,
@@ -33,7 +32,6 @@ import { ScheduleView } from "./schedule-view";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { Select } from "./ui/select";
-import { Tabs, TabsList, TabsTrigger } from "./ui/tabs";
 
 interface TrackerShellProps {
   initialStages: StageDTO[];
@@ -219,17 +217,6 @@ export function TrackerShell({
 
           <div className="flex flex-wrap items-center gap-2">
             <Button
-              variant={activeTab === "about" ? "secondary" : "outline"}
-              size="sm"
-              onClick={() => {
-                setActiveTab("about");
-                window.scrollTo({ top: 0, behavior: "smooth" });
-              }}
-            >
-              <BookOpen className="h-4 w-4" />
-              About Job Tracker
-            </Button>
-            <Button
               variant="outline"
               size="sm"
               onClick={() => setStagesDialogOpen(true)}
@@ -267,7 +254,118 @@ export function TrackerShell({
         </div>
       </header>
 
-      <main className="mx-auto max-w-[1600px] space-y-5 px-4 py-5 sm:px-6">
+      <div className="mx-auto flex max-w-[1600px] flex-col gap-5 px-4 py-5 sm:px-6 lg:flex-row lg:items-start">
+        {/* Left Pane Navigation */}
+        <aside
+          aria-label="Job Tracker Views"
+          className="w-full shrink-0 lg:sticky lg:top-24 lg:w-64"
+        >
+          <div className="rounded-2xl border border-border bg-card p-3 shadow-sm">
+            <p className="px-2.5 pb-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+              Navigation
+            </p>
+            <nav className="grid grid-cols-2 gap-1.5 sm:grid-cols-3 lg:grid-cols-1">
+              {[
+                {
+                  id: "about" as const,
+                  label: "About Job Tracker",
+                  icon: Info,
+                  badge: null as number | null,
+                },
+                {
+                  id: "kanban" as const,
+                  label: "Kanban",
+                  icon: Kanban,
+                  badge: filteredApplications.length,
+                },
+                {
+                  id: "analytics" as const,
+                  label: "Analytics",
+                  icon: BarChart3,
+                  badge: null as number | null,
+                },
+                {
+                  id: "table" as const,
+                  label: "Table",
+                  icon: Table2,
+                  badge: filteredApplications.length,
+                },
+                {
+                  id: "schedule" as const,
+                  label: "Schedule",
+                  icon: CalendarClock,
+                  badge: kpis.scheduledRounds > 0 ? kpis.scheduledRounds : null,
+                },
+              ].map((item) => {
+                const Icon = item.icon;
+                const isActive = activeTab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    aria-current={isActive ? "page" : undefined}
+                    onClick={() => {
+                      setActiveTab(item.id);
+                      window.scrollTo({ top: 0, behavior: "smooth" });
+                    }}
+                    className={cn(
+                      "flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-left text-sm font-medium transition-colors cursor-pointer",
+                      isActive
+                        ? "bg-primary text-primary-foreground shadow-sm"
+                        : "text-muted-foreground hover:bg-muted/70 hover:text-foreground"
+                    )}
+                  >
+                    <span className="flex min-w-0 items-center gap-2.5">
+                      <Icon className="h-4 w-4 shrink-0" />
+                      <span className="truncate">{item.label}</span>
+                    </span>
+                    {item.badge !== null && (
+                      <span
+                        className={cn(
+                          "rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums",
+                          isActive
+                            ? "bg-primary-foreground/20 text-primary-foreground"
+                            : "bg-muted text-muted-foreground"
+                        )}
+                      >
+                        {item.badge}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </nav>
+
+            <div className="mt-3 hidden border-t border-border pt-3 lg:block">
+              <p className="px-2.5 pb-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                Quick Summary
+              </p>
+              <div className="space-y-1.5 px-2.5 text-xs text-muted-foreground">
+                <div className="flex items-center justify-between">
+                  <span>Active Roles</span>
+                  <span className="font-semibold text-foreground">{kpis.active}</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span>Pipeline Stages</span>
+                  <span className="font-semibold text-foreground">{stages.length}</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span>Overdue Follow-ups</span>
+                  <span
+                    className={cn(
+                      "font-semibold",
+                      kpis.overdueFollowUps > 0 ? "text-rose-500" : "text-foreground"
+                    )}
+                  >
+                    {kpis.overdueFollowUps}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </aside>
+
+        <main className="min-w-0 flex-1 space-y-5">
         {/* KPI Summary Strip */}
         <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
           <div className="rounded-2xl border border-border bg-card p-4">
@@ -339,84 +437,52 @@ export function TrackerShell({
           </button>
         </section>
 
-        {/* Controls & View Switcher */}
-        <section className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-3.5 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex flex-1 flex-wrap items-center gap-2.5">
-            <div className="relative min-w-[220px] flex-1 max-w-sm">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search company, role, tags, resume..."
-                className="pl-9"
-              />
-            </div>
-
-            <Select
-              value={stageFilter}
-              onChange={(e) => setStageFilter(e.target.value)}
-              className="w-[155px]"
-            >
-              <option value="all">All Stages</option>
-              {stages.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name}
-                </option>
-              ))}
-            </Select>
-
-            <Select
-              value={priorityFilter}
-              onChange={(e) => setPriorityFilter(e.target.value)}
-              className="w-[135px]"
-            >
-              <option value="all">All Priorities</option>
-              <option value="high">High Priority</option>
-              <option value="medium">Medium</option>
-              <option value="low">Low</option>
-            </Select>
-
-            <Select
-              value={workModeFilter}
-              onChange={(e) => setWorkModeFilter(e.target.value)}
-              className="w-[135px]"
-            >
-              <option value="all">All Modes</option>
-              <option value="remote">Remote</option>
-              <option value="hybrid">Hybrid</option>
-              <option value="onsite">On-site</option>
-            </Select>
+        {/* Search & Filter Controls */}
+        <section className="flex flex-wrap items-center gap-2.5 rounded-2xl border border-border bg-card p-3.5">
+          <div className="relative min-w-[220px] flex-1 max-w-md">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search company, role, tags, resume..."
+              className="pl-9"
+            />
           </div>
 
-          <Tabs
-            value={activeTab}
-            onValueChange={(v) =>
-              setActiveTab(v as "kanban" | "analytics" | "table" | "schedule" | "about")
-            }
+          <Select
+            value={stageFilter}
+            onChange={(e) => setStageFilter(e.target.value)}
+            className="w-[155px]"
           >
-            <TabsList>
-              <TabsTrigger value="about">
-                <Info className="h-3.5 w-3.5" />
-                About Job Tracker
-              </TabsTrigger>
-              <TabsTrigger value="kanban">
-                <Kanban className="h-3.5 w-3.5" />
-                Kanban
-              </TabsTrigger>
-              <TabsTrigger value="analytics">
-                <BarChart3 className="h-3.5 w-3.5" />
-                Analytics
-              </TabsTrigger>
-              <TabsTrigger value="table">
-                <Table2 className="h-3.5 w-3.5" />
-                Table
-              </TabsTrigger>
-              <TabsTrigger value="schedule">
-                <CalendarClock className="h-3.5 w-3.5" />
-                Schedule
-              </TabsTrigger>
-            </TabsList>
-          </Tabs>
+            <option value="all">All Stages</option>
+            {stages.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.name}
+              </option>
+            ))}
+          </Select>
+
+          <Select
+            value={priorityFilter}
+            onChange={(e) => setPriorityFilter(e.target.value)}
+            className="w-[140px]"
+          >
+            <option value="all">All Priorities</option>
+            <option value="high">High Priority</option>
+            <option value="medium">Medium</option>
+            <option value="low">Low</option>
+          </Select>
+
+          <Select
+            value={workModeFilter}
+            onChange={(e) => setWorkModeFilter(e.target.value)}
+            className="w-[135px]"
+          >
+            <option value="all">All Modes</option>
+            <option value="remote">Remote</option>
+            <option value="hybrid">Hybrid</option>
+            <option value="onsite">On-site</option>
+          </Select>
         </section>
 
         {/* Active View */}
@@ -486,6 +552,7 @@ export function TrackerShell({
           />
         )}
       </main>
+      </div>
 
       <ApplicationDrawer
         application={selectedApplication}
