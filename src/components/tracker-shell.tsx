@@ -4,11 +4,13 @@ import React, { useCallback, useMemo, useState } from "react";
 import {
   BarChart3,
   BellRing,
+  BookOpen,
   Briefcase,
   CalendarClock,
   CheckCircle2,
   Columns3,
   FileSpreadsheet,
+  Info,
   Kanban,
   Moon,
   Plus,
@@ -19,6 +21,7 @@ import {
 } from "lucide-react";
 import type { ApplicationDTO, StageDTO } from "@/lib/types";
 import { cn, isOverdue } from "@/lib/utils";
+import { AboutGuide, AboutHomeSection } from "./about-guide";
 import { AddApplicationDialog } from "./add-application-dialog";
 import { AnalyticsDashboard } from "./analytics-dashboard";
 import { ApplicationDrawer } from "./application-drawer";
@@ -43,7 +46,7 @@ export function TrackerShell({
 }: TrackerShellProps) {
   const [stages, setStages] = useState<StageDTO[]>(initialStages);
   const [applications, setApplications] = useState<ApplicationDTO[]>(initialApplications);
-  const [activeTab, setActiveTab] = useState<"kanban" | "analytics" | "table" | "schedule">("kanban");
+  const [activeTab, setActiveTab] = useState<"kanban" | "analytics" | "table" | "schedule" | "about">("kanban");
 
   const [search, setSearch] = useState("");
   const [stageFilter, setStageFilter] = useState("all");
@@ -216,6 +219,17 @@ export function TrackerShell({
 
           <div className="flex flex-wrap items-center gap-2">
             <Button
+              variant={activeTab === "about" ? "secondary" : "outline"}
+              size="sm"
+              onClick={() => {
+                setActiveTab((prev) => (prev === "about" ? "kanban" : "about"));
+                window.scrollTo({ top: 0, behavior: "smooth" });
+              }}
+            >
+              <BookOpen className="h-4 w-4" />
+              About Job Tracker
+            </Button>
+            <Button
               variant="outline"
               size="sm"
               onClick={() => setStagesDialogOpen(true)}
@@ -377,7 +391,7 @@ export function TrackerShell({
           <Tabs
             value={activeTab}
             onValueChange={(v) =>
-              setActiveTab(v as "kanban" | "analytics" | "table" | "schedule")
+              setActiveTab(v as "kanban" | "analytics" | "table" | "schedule" | "about")
             }
           >
             <TabsList>
@@ -396,6 +410,10 @@ export function TrackerShell({
               <TabsTrigger value="schedule">
                 <CalendarClock className="h-3.5 w-3.5" />
                 Schedule
+              </TabsTrigger>
+              <TabsTrigger value="about">
+                <Info className="h-3.5 w-3.5" />
+                About Job Tracker
               </TabsTrigger>
             </TabsList>
           </Tabs>
@@ -434,6 +452,37 @@ export function TrackerShell({
             onSelectApplication={(app) => setSelectedAppId(app.id)}
             onUpdateInterviewStatus={handleUpdateInterviewStatus}
             onSnoozeFollowUp={handleSnoozeFollowUp}
+          />
+        )}
+
+        {activeTab === "about" && (
+          <AboutGuide
+            totalApplications={applications.length}
+            stageCount={stages.length}
+            onGoToView={(tab) => setActiveTab(tab)}
+            onOpenAddDialog={() => {
+              setAddInitialStage(stages[0]?.id ?? "wishlist");
+              setAddDialogOpen(true);
+            }}
+            onOpenStagesDialog={() => setStagesDialogOpen(true)}
+            onOpenCsvDialog={() => setCsvDialogOpen(true)}
+          />
+        )}
+
+        {activeTab !== "about" && (
+          <AboutHomeSection
+            onOpenFullGuide={() => {
+              setActiveTab("about");
+              window.scrollTo({ top: 0, behavior: "smooth" });
+            }}
+            onOpenAddDialog={() => {
+              setAddInitialStage(stages[0]?.id ?? "wishlist");
+              setAddDialogOpen(true);
+            }}
+            onGoToView={(tab) => {
+              setActiveTab(tab);
+              window.scrollTo({ top: 0, behavior: "smooth" });
+            }}
           />
         )}
       </main>
