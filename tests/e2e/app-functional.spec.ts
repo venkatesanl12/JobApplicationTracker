@@ -29,6 +29,15 @@ test.describe("CareerFlow UI Functional Tests (TC-01..TC-34)", () => {
       page.getByRole("heading", { name: "Interview & Follow-up Schedule" })
     ).toBeVisible();
 
+    await sidebar.getByRole("button", { name: /^Resources & Training/ }).click();
+    await expect(page.getByRole("heading", { name: "Resources and Training" })).toBeVisible();
+    await expect(page.getByPlaceholder("Search company, role, tags, resume...")).toBeHidden();
+    const video = page.locator("video");
+    await expect(video).toBeVisible();
+    await expect(video).toHaveAttribute("src", "/tutorials/01-getting-started-kanban.webm");
+    await page.getByRole("button", { name: /Analytics & Interactive Drill-Downs/ }).click();
+    await expect(video).toHaveAttribute("src", "/tutorials/02-analytics-drilldowns.webm");
+
     // Theme toggle persists across reload
     await sidebar.getByRole("button", { name: /Executive Slate/ }).click();
     await expect(page.locator("html")).toHaveClass(/dark/);

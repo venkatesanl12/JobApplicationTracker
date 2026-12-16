@@ -9,6 +9,7 @@ import {
   CheckCircle2,
   Columns3,
   FileSpreadsheet,
+  GraduationCap,
   Info,
   Kanban,
   Moon,
@@ -29,6 +30,7 @@ import { ApplicationsTable } from "./applications-table";
 import { CsvDialog } from "./csv-dialog";
 import { KanbanBoard } from "./kanban-board";
 import { ManageStagesDialog } from "./manage-stages-dialog";
+import { ResourcesTraining } from "./resources-training";
 import { ScheduleView } from "./schedule-view";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
@@ -45,7 +47,9 @@ export function TrackerShell({
 }: TrackerShellProps) {
   const [stages, setStages] = useState<StageDTO[]>(initialStages);
   const [applications, setApplications] = useState<ApplicationDTO[]>(initialApplications);
-  const [activeTab, setActiveTab] = useState<"kanban" | "analytics" | "table" | "schedule" | "about">("about");
+  const [activeTab, setActiveTab] = useState<
+    "kanban" | "analytics" | "table" | "schedule" | "about" | "resources"
+  >("about");
 
   const [search, setSearch] = useState("");
   const [stageFilter, setStageFilter] = useState("all");
@@ -240,6 +244,10 @@ export function TrackerShell({
       title: "Interview & Follow-up Schedule",
       subtitle: "Upcoming interview rounds, meeting links, and follow-up reminders",
     },
+    resources: {
+      title: "Resources and Training",
+      subtitle: "Video tutorials, interactive walkthroughs, and job-search playbooks",
+    },
   };
 
   const navItems = [
@@ -272,6 +280,12 @@ export function TrackerShell({
       label: "Schedule",
       icon: CalendarClock,
       badge: kpis.scheduledRounds > 0 ? kpis.scheduledRounds : null,
+    },
+    {
+      id: "resources" as const,
+      label: "Resources & Training",
+      icon: GraduationCap,
+      badge: 3,
     },
   ];
 
@@ -497,7 +511,7 @@ export function TrackerShell({
 
         <main className="mx-auto w-full max-w-[1440px] flex-1 space-y-5 px-4 py-5 sm:px-6">
           {/* KPI Summary Strip & Filters (shown on operational views) */}
-          {activeTab !== "about" && (
+          {activeTab !== "about" && activeTab !== "resources" && (
             <>
               <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
                 <div className="rounded-2xl border border-border bg-card p-4 shadow-xs transition-shadow hover:shadow-sm">
@@ -694,6 +708,22 @@ export function TrackerShell({
             onGoToView={(tab) => {
               setActiveTab(tab);
               setDrillDown(null);
+            }}
+            onOpenAddDialog={() => {
+              setAddInitialStage(stages[0]?.id ?? "wishlist");
+              setAddDialogOpen(true);
+            }}
+            onOpenStagesDialog={() => setStagesDialogOpen(true)}
+            onOpenCsvDialog={() => setCsvDialogOpen(true)}
+          />
+        )}
+
+        {activeTab === "resources" && (
+          <ResourcesTraining
+            onGoToView={(tab) => {
+              setActiveTab(tab);
+              setDrillDown(null);
+              window.scrollTo({ top: 0, behavior: "smooth" });
             }}
             onOpenAddDialog={() => {
               setAddInitialStage(stages[0]?.id ?? "wishlist");
