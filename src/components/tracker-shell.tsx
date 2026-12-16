@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   BarChart3,
   BellRing,
@@ -184,121 +184,128 @@ export function TrackerShell({
     await refreshWorkspace();
   }
 
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem("careerflow-theme");
+      if (saved === "dark") {
+        document.documentElement.classList.add("dark");
+        setIsDark(true);
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
   function toggleTheme() {
     const html = document.documentElement;
     if (isDark) {
       html.classList.remove("dark");
       setIsDark(false);
+      try {
+        window.localStorage.setItem("careerflow-theme", "light");
+      } catch {
+        // ignore
+      }
     } else {
       html.classList.add("dark");
       setIsDark(true);
+      try {
+        window.localStorage.setItem("careerflow-theme", "dark");
+      } catch {
+        // ignore
+      }
     }
   }
 
+  const viewMeta: Record<typeof activeTab, { title: string; subtitle: string }> = {
+    about: {
+      title: "About CareerFlow",
+      subtitle: "Quick guide to organizing your applications, interviews, and offers",
+    },
+    kanban: {
+      title: "Pipeline Board",
+      subtitle: "Drag applications across stages or click any card to inspect details",
+    },
+    analytics: {
+      title: drillDown ? `Analytics · ${drillDown.label}` : "Analytics & Insights",
+      subtitle: drillDown
+        ? "Filtered application records for the selected chart segment"
+        : "Pipeline funnel, weekly velocity, work modes, channels, and resume traction",
+    },
+    table: {
+      title: "Applications Table",
+      subtitle: "Sort, compare compensation, and update stages inline",
+    },
+    schedule: {
+      title: "Interview & Follow-up Schedule",
+      subtitle: "Upcoming interview rounds, meeting links, and follow-up reminders",
+    },
+  };
+
+  const navItems = [
+    {
+      id: "about" as const,
+      label: "About Job Tracker",
+      icon: Info,
+      badge: null as number | null,
+    },
+    {
+      id: "kanban" as const,
+      label: "Kanban",
+      icon: Kanban,
+      badge: filteredApplications.length,
+    },
+    {
+      id: "analytics" as const,
+      label: "Analytics",
+      icon: BarChart3,
+      badge: null as number | null,
+    },
+    {
+      id: "table" as const,
+      label: "Table",
+      icon: Table2,
+      badge: filteredApplications.length,
+    },
+    {
+      id: "schedule" as const,
+      label: "Schedule",
+      icon: CalendarClock,
+      badge: kpis.scheduledRounds > 0 ? kpis.scheduledRounds : null,
+    },
+  ];
+
   return (
-    <div className="min-h-screen bg-background text-foreground">
-      {/* Top Header */}
-      <header className="sticky top-0 z-30 border-b border-border bg-background/85 backdrop-blur-md">
-        <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-lg shadow-indigo-500/20">
+    <div className="min-h-screen bg-background text-foreground lg:flex">
+      {/* Full-Height Left Sidebar (Desktop) */}
+      <aside
+        aria-label="Job Tracker Views"
+        className="hidden lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-64 lg:shrink-0 lg:flex-col lg:justify-between border-r border-sidebar-border bg-sidebar px-4 py-5"
+      >
+        <div className="space-y-6">
+          {/* Brand */}
+          <div className="flex items-center gap-3 border-b border-sidebar-border pb-4">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm">
               <Briefcase className="h-5 w-5" />
             </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-lg font-bold tracking-tight">CareerFlow</h1>
-                <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-400">
-                  Live Postgres
-                </span>
-              </div>
-              <p className="text-xs text-muted-foreground">
-                Job Search Pipeline, Kanban Status & Interview Command Center
-              </p>
+            <div className="min-w-0">
+              <h1 className="truncate text-base font-bold tracking-tight text-foreground">
+                CareerFlow
+              </h1>
+              <span className="mt-0.5 inline-flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-600 dark:bg-emerald-400" />
+                Live Postgres
+              </span>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setStagesDialogOpen(true)}
-            >
-              <Columns3 className="h-4 w-4" />
-              Columns
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setCsvDialogOpen(true)}
-            >
-              <FileSpreadsheet className="h-4 w-4" />
-              Import / Export
-            </Button>
-            <Button
-              variant="outline"
-              size="icon"
-              onClick={toggleTheme}
-              title={isDark ? "Switch to light mode" : "Switch to dark mode"}
-            >
-              {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-            </Button>
-            <Button
-              size="sm"
-              onClick={() => {
-                setAddInitialStage(stages[0]?.id ?? "wishlist");
-                setAddDialogOpen(true);
-              }}
-            >
-              <Plus className="h-4 w-4" />
-              Add Application
-            </Button>
-          </div>
-        </div>
-      </header>
-
-      <div className="mx-auto flex max-w-[1600px] flex-col gap-5 px-4 py-5 sm:px-6 lg:flex-row lg:items-start">
-        {/* Left Pane Navigation */}
-        <aside
-          aria-label="Job Tracker Views"
-          className="w-full shrink-0 lg:sticky lg:top-24 lg:w-64"
-        >
-          <div className="rounded-2xl border border-border bg-card p-3 shadow-sm">
+          {/* Primary Nav */}
+          <div>
             <p className="px-2.5 pb-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-              Navigation
+              Workspace
             </p>
-            <nav className="grid grid-cols-2 gap-1.5 sm:grid-cols-3 lg:grid-cols-1">
-              {[
-                {
-                  id: "about" as const,
-                  label: "About Job Tracker",
-                  icon: Info,
-                  badge: null as number | null,
-                },
-                {
-                  id: "kanban" as const,
-                  label: "Kanban",
-                  icon: Kanban,
-                  badge: filteredApplications.length,
-                },
-                {
-                  id: "analytics" as const,
-                  label: "Analytics",
-                  icon: BarChart3,
-                  badge: null as number | null,
-                },
-                {
-                  id: "table" as const,
-                  label: "Table",
-                  icon: Table2,
-                  badge: filteredApplications.length,
-                },
-                {
-                  id: "schedule" as const,
-                  label: "Schedule",
-                  icon: CalendarClock,
-                  badge: kpis.scheduledRounds > 0 ? kpis.scheduledRounds : null,
-                },
-              ].map((item) => {
+            <nav className="space-y-1">
+              {navItems.map((item) => {
                 const Icon = item.icon;
                 const isActive = activeTab === item.id;
                 return (
@@ -315,7 +322,7 @@ export function TrackerShell({
                       "flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-left text-sm font-medium transition-colors cursor-pointer",
                       isActive
                         ? "bg-primary text-primary-foreground shadow-sm"
-                        : "text-muted-foreground hover:bg-muted/70 hover:text-foreground"
+                        : "text-sidebar-foreground hover:bg-background/70 hover:text-foreground"
                     )}
                   >
                     <span className="flex min-w-0 items-center gap-2.5">
@@ -328,7 +335,7 @@ export function TrackerShell({
                           "rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums",
                           isActive
                             ? "bg-primary-foreground/20 text-primary-foreground"
-                            : "bg-muted text-muted-foreground"
+                            : "bg-background/80 text-muted-foreground border border-sidebar-border"
                         )}
                       >
                         {item.badge}
@@ -338,155 +345,293 @@ export function TrackerShell({
                 );
               })}
             </nav>
+          </div>
+        </div>
 
-            <div className="mt-3 hidden border-t border-border pt-3 lg:block">
-              <p className="px-2.5 pb-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                Quick Summary
-              </p>
-              <div className="space-y-1.5 px-2.5 text-xs text-muted-foreground">
-                <div className="flex items-center justify-between">
-                  <span>Active Roles</span>
-                  <span className="font-semibold text-foreground">{kpis.active}</span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span>Pipeline Stages</span>
-                  <span className="font-semibold text-foreground">{stages.length}</span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span>Overdue Follow-ups</span>
-                  <span
-                    className={cn(
-                      "font-semibold",
-                      kpis.overdueFollowUps > 0 ? "text-rose-500" : "text-foreground"
-                    )}
-                  >
-                    {kpis.overdueFollowUps}
-                  </span>
-                </div>
+        {/* Bottom Sidebar Summary & Theme Toggle */}
+        <div className="space-y-3 border-t border-sidebar-border pt-4">
+          <div className="rounded-xl border border-sidebar-border bg-card/75 p-3">
+            <p className="pb-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+              Quick Pulse
+            </p>
+            <div className="space-y-1.5 text-xs text-muted-foreground">
+              <div className="flex items-center justify-between">
+                <span>Active Roles</span>
+                <span className="font-semibold text-foreground tabular-nums">{kpis.active}</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span>Pipeline Stages</span>
+                <span className="font-semibold text-foreground tabular-nums">{stages.length}</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span>Overdue Follow-ups</span>
+                <span
+                  className={cn(
+                    "font-semibold tabular-nums",
+                    kpis.overdueFollowUps > 0 ? "text-rose-600 dark:text-rose-400" : "text-foreground"
+                  )}
+                >
+                  {kpis.overdueFollowUps}
+                </span>
               </div>
             </div>
-          </div>
-        </aside>
-
-        <main className="min-w-0 flex-1 space-y-5">
-        {/* KPI Summary Strip */}
-        <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-          <div className="rounded-2xl border border-border bg-card p-4">
-            <div className="flex items-center justify-between text-xs text-muted-foreground">
-              <span>Total Tracked</span>
-              <Briefcase className="h-4 w-4 text-primary" />
-            </div>
-            <p className="mt-2 text-2xl font-bold">{kpis.total}</p>
-            <p className="mt-0.5 text-xs text-muted-foreground">{kpis.active} active in pipeline</p>
-          </div>
-
-          <div className="rounded-2xl border border-border bg-card p-4">
-            <div className="flex items-center justify-between text-xs text-muted-foreground">
-              <span>Response Rate</span>
-              <TrendingUp className="h-4 w-4 text-violet-400" />
-            </div>
-            <p className="mt-2 text-2xl font-bold">{kpis.responseRate}%</p>
-            <p className="mt-0.5 text-xs text-muted-foreground">Submitted roles progressing</p>
-          </div>
-
-          <div className="rounded-2xl border border-border bg-card p-4">
-            <div className="flex items-center justify-between text-xs text-muted-foreground">
-              <span>Upcoming Interviews</span>
-              <CalendarClock className="h-4 w-4 text-amber-400" />
-            </div>
-            <p className="mt-2 text-2xl font-bold">{kpis.scheduledRounds}</p>
-            <p className="mt-0.5 text-xs text-muted-foreground">Scheduled rounds</p>
-          </div>
-
-          <div className="rounded-2xl border border-border bg-card p-4">
-            <div className="flex items-center justify-between text-xs text-muted-foreground">
-              <span>Offers Received</span>
-              <CheckCircle2 className="h-4 w-4 text-emerald-400" />
-            </div>
-            <p className="mt-2 text-2xl font-bold text-emerald-400">{kpis.offers}</p>
-            <p className="mt-0.5 text-xs text-muted-foreground">Ready to review & negotiate</p>
           </div>
 
           <button
             type="button"
-            onClick={() => setOverdueOnly((v) => !v)}
-            className={cn(
-              "col-span-2 rounded-2xl border p-4 text-left transition-colors sm:col-span-1 cursor-pointer",
-              overdueOnly
-                ? "border-rose-500 bg-rose-500/10"
-                : "border-border bg-card hover:border-rose-500/50"
-            )}
+            onClick={toggleTheme}
+            className="flex w-full items-center justify-between rounded-xl border border-sidebar-border bg-card/75 px-3 py-2 text-xs font-medium text-sidebar-foreground transition-colors hover:bg-card hover:text-foreground cursor-pointer"
           >
-            <div className="flex items-center justify-between text-xs text-muted-foreground">
-              <span>Follow-ups Overdue</span>
-              <BellRing
-                className={cn(
-                  "h-4 w-4",
-                  kpis.overdueFollowUps > 0 ? "text-rose-400" : "text-muted-foreground"
-                )}
-              />
-            </div>
-            <p
-              className={cn(
-                "mt-2 text-2xl font-bold",
-                kpis.overdueFollowUps > 0 ? "text-rose-400" : "text-foreground"
-              )}
-            >
-              {kpis.overdueFollowUps}
-            </p>
-            <p className="mt-0.5 text-xs text-muted-foreground">
-              {overdueOnly ? "Filtering overdue (click to clear)" : "Click to filter overdue"}
-            </p>
+            <span className="flex items-center gap-2">
+              {isDark ? <Sun className="h-3.5 w-3.5 text-amber-400" /> : <Moon className="h-3.5 w-3.5 text-primary" />}
+              {isDark ? "Warm Espresso" : "Warm Editorial"}
+            </span>
+            <span className="text-[11px] text-muted-foreground">
+              {isDark ? "Light" : "Dark"}
+            </span>
           </button>
-        </section>
+        </div>
+      </aside>
 
-        {/* Search & Filter Controls */}
-        <section className="flex flex-wrap items-center gap-2.5 rounded-2xl border border-border bg-card p-3.5">
-          <div className="relative min-w-[220px] flex-1 max-w-md">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search company, role, tags, resume..."
-              className="pl-9"
-            />
+      {/* Right Main Area */}
+      <div className="flex min-w-0 flex-1 flex-col">
+        {/* Slim Contextual Top Command Header */}
+        <header className="sticky top-0 z-30 border-b border-border bg-background/90 backdrop-blur-md">
+          <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm lg:hidden">
+                <Briefcase className="h-4 w-4" />
+              </div>
+              <div className="min-w-0">
+                <h2 className="truncate text-lg font-bold tracking-tight text-foreground">
+                  {viewMeta[activeTab].title}
+                </h2>
+                <p className="hidden truncate text-xs text-muted-foreground sm:block">
+                  {viewMeta[activeTab].subtitle}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setStagesDialogOpen(true)}
+              >
+                <Columns3 className="h-4 w-4" />
+                Columns
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setCsvDialogOpen(true)}
+              >
+                <FileSpreadsheet className="h-4 w-4" />
+                Import / Export
+              </Button>
+              <Button
+                variant="outline"
+                size="icon"
+                onClick={toggleTheme}
+                className="lg:hidden"
+                title={isDark ? "Switch to light mode" : "Switch to dark mode"}
+              >
+                {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+              </Button>
+              <Button
+                size="sm"
+                onClick={() => {
+                  setAddInitialStage(stages[0]?.id ?? "wishlist");
+                  setAddDialogOpen(true);
+                }}
+              >
+                <Plus className="h-4 w-4" />
+                Add Application
+              </Button>
+            </div>
           </div>
 
-          <Select
-            value={stageFilter}
-            onChange={(e) => setStageFilter(e.target.value)}
-            className="w-[155px]"
-          >
-            <option value="all">All Stages</option>
-            {stages.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name}
-              </option>
-            ))}
-          </Select>
+          {/* Mobile / Tablet Compact Navigation Strip */}
+          <div className="border-t border-border bg-sidebar/70 px-4 py-2 sm:px-6 lg:hidden">
+            <nav className="flex items-center gap-1.5 overflow-x-auto">
+              {navItems.map((item) => {
+                const Icon = item.icon;
+                const isActive = activeTab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    aria-current={isActive ? "page" : undefined}
+                    onClick={() => {
+                      setActiveTab(item.id);
+                      setDrillDown(null);
+                      window.scrollTo({ top: 0, behavior: "smooth" });
+                    }}
+                    className={cn(
+                      "flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer",
+                      isActive
+                        ? "bg-primary text-primary-foreground shadow-sm"
+                        : "text-sidebar-foreground hover:bg-card hover:text-foreground"
+                    )}
+                  >
+                    <Icon className="h-3.5 w-3.5" />
+                    <span>{item.label}</span>
+                    {item.badge !== null && (
+                      <span
+                        className={cn(
+                          "rounded-full px-1.5 py-0.2 text-[10px] font-semibold tabular-nums",
+                          isActive
+                            ? "bg-primary-foreground/20 text-primary-foreground"
+                            : "bg-background/80 text-muted-foreground"
+                        )}
+                      >
+                        {item.badge}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </nav>
+          </div>
+        </header>
 
-          <Select
-            value={priorityFilter}
-            onChange={(e) => setPriorityFilter(e.target.value)}
-            className="w-[140px]"
-          >
-            <option value="all">All Priorities</option>
-            <option value="high">High Priority</option>
-            <option value="medium">Medium</option>
-            <option value="low">Low</option>
-          </Select>
+        <main className="mx-auto w-full max-w-[1440px] flex-1 space-y-5 px-4 py-5 sm:px-6">
+          {/* KPI Summary Strip & Filters (shown on operational views) */}
+          {activeTab !== "about" && (
+            <>
+              <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+                <div className="rounded-2xl border border-border bg-card p-4 shadow-xs transition-shadow hover:shadow-sm">
+                  <div className="flex items-center justify-between text-xs font-medium text-muted-foreground">
+                    <span>Total Tracked</span>
+                    <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                      <Briefcase className="h-3.5 w-3.5" />
+                    </span>
+                  </div>
+                  <p className="mt-2 text-2xl font-bold tracking-tight tabular-nums">{kpis.total}</p>
+                  <p className="mt-0.5 text-xs text-muted-foreground">{kpis.active} active in pipeline</p>
+                </div>
 
-          <Select
-            value={workModeFilter}
-            onChange={(e) => setWorkModeFilter(e.target.value)}
-            className="w-[135px]"
-          >
-            <option value="all">All Modes</option>
-            <option value="remote">Remote</option>
-            <option value="hybrid">Hybrid</option>
-            <option value="onsite">On-site</option>
-          </Select>
-        </section>
+                <div className="rounded-2xl border border-border bg-card p-4 shadow-xs transition-shadow hover:shadow-sm">
+                  <div className="flex items-center justify-between text-xs font-medium text-muted-foreground">
+                    <span>Response Rate</span>
+                    <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-sky-500/10 text-sky-600 dark:text-sky-400">
+                      <TrendingUp className="h-3.5 w-3.5" />
+                    </span>
+                  </div>
+                  <p className="mt-2 text-2xl font-bold tracking-tight tabular-nums">{kpis.responseRate}%</p>
+                  <p className="mt-0.5 text-xs text-muted-foreground">Submitted roles progressing</p>
+                </div>
+
+                <div className="rounded-2xl border border-border bg-card p-4 shadow-xs transition-shadow hover:shadow-sm">
+                  <div className="flex items-center justify-between text-xs font-medium text-muted-foreground">
+                    <span>Upcoming Interviews</span>
+                    <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-amber-500/12 text-amber-600 dark:text-amber-400">
+                      <CalendarClock className="h-3.5 w-3.5" />
+                    </span>
+                  </div>
+                  <p className="mt-2 text-2xl font-bold tracking-tight tabular-nums">{kpis.scheduledRounds}</p>
+                  <p className="mt-0.5 text-xs text-muted-foreground">Scheduled rounds</p>
+                </div>
+
+                <div className="rounded-2xl border border-border bg-card p-4 shadow-xs transition-shadow hover:shadow-sm">
+                  <div className="flex items-center justify-between text-xs font-medium text-muted-foreground">
+                    <span>Offers Received</span>
+                    <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-500/12 text-emerald-600 dark:text-emerald-400">
+                      <CheckCircle2 className="h-3.5 w-3.5" />
+                    </span>
+                  </div>
+                  <p className="mt-2 text-2xl font-bold tracking-tight tabular-nums text-emerald-600 dark:text-emerald-400">
+                    {kpis.offers}
+                  </p>
+                  <p className="mt-0.5 text-xs text-muted-foreground">Ready to review &amp; negotiate</p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setOverdueOnly((v) => !v)}
+                  className={cn(
+                    "col-span-2 rounded-2xl border p-4 text-left shadow-xs transition-all sm:col-span-1 cursor-pointer",
+                    overdueOnly
+                      ? "border-rose-500 bg-rose-500/10"
+                      : "border-border bg-card hover:border-rose-500/50 hover:shadow-sm"
+                  )}
+                >
+                  <div className="flex items-center justify-between text-xs font-medium text-muted-foreground">
+                    <span>Follow-ups Overdue</span>
+                    <span
+                      className={cn(
+                        "flex h-7 w-7 items-center justify-center rounded-lg",
+                        kpis.overdueFollowUps > 0
+                          ? "bg-rose-500/12 text-rose-600 dark:text-rose-400"
+                          : "bg-muted text-muted-foreground"
+                      )}
+                    >
+                      <BellRing className="h-3.5 w-3.5" />
+                    </span>
+                  </div>
+                  <p
+                    className={cn(
+                      "mt-2 text-2xl font-bold tracking-tight tabular-nums",
+                      kpis.overdueFollowUps > 0 ? "text-rose-600 dark:text-rose-400" : "text-foreground"
+                    )}
+                  >
+                    {kpis.overdueFollowUps}
+                  </p>
+                  <p className="mt-0.5 text-xs text-muted-foreground">
+                    {overdueOnly ? "Filtering overdue (click to clear)" : "Click to filter overdue"}
+                  </p>
+                </button>
+              </section>
+
+              {/* Search & Filter Controls */}
+              <section className="flex flex-wrap items-center gap-2.5 rounded-2xl border border-border bg-card p-3 shadow-xs">
+                <div className="relative min-w-[220px] flex-1 max-w-md">
+                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                  <Input
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    placeholder="Search company, role, tags, resume..."
+                    className="pl-9"
+                  />
+                </div>
+
+                <Select
+                  value={stageFilter}
+                  onChange={(e) => setStageFilter(e.target.value)}
+                  className="w-[155px]"
+                >
+                  <option value="all">All Stages</option>
+                  {stages.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.name}
+                    </option>
+                  ))}
+                </Select>
+
+                <Select
+                  value={priorityFilter}
+                  onChange={(e) => setPriorityFilter(e.target.value)}
+                  className="w-[140px]"
+                >
+                  <option value="all">All Priorities</option>
+                  <option value="high">High Priority</option>
+                  <option value="medium">Medium</option>
+                  <option value="low">Low</option>
+                </Select>
+
+                <Select
+                  value={workModeFilter}
+                  onChange={(e) => setWorkModeFilter(e.target.value)}
+                  className="w-[135px]"
+                >
+                  <option value="all">All Modes</option>
+                  <option value="remote">Remote</option>
+                  <option value="hybrid">Hybrid</option>
+                  <option value="onsite">On-site</option>
+                </Select>
+              </section>
+            </>
+          )}
 
         {/* Active View */}
         {activeTab === "kanban" && (

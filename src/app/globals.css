@@ -25,50 +25,59 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-border: var(--sidebar-border);
 }
 
 :root {
-  --background: #f8fafc;
-  --foreground: #0f172a;
+  --background: #faf8f5;
+  --foreground: #1c1917;
   --card: #ffffff;
-  --card-foreground: #0f172a;
+  --card-foreground: #1c1917;
   --popover: #ffffff;
-  --popover-foreground: #0f172a;
-  --primary: #4f46e5;
+  --popover-foreground: #1c1917;
+  --sidebar: #f3efe9;
+  --sidebar-foreground: #44403c;
+  --sidebar-border: #e5dfd5;
+  --primary: #0f766e;
   --primary-foreground: #ffffff;
-  --secondary: #f1f5f9;
-  --secondary-foreground: #0f172a;
-  --muted: #f1f5f9;
-  --muted-foreground: #64748b;
-  --accent: #eef2ff;
-  --accent-foreground: #312e81;
-  --destructive: #ef4444;
+  --secondary: #f3efe9;
+  --secondary-foreground: #1c1917;
+  --muted: #f3efe9;
+  --muted-foreground: #78716c;
+  --accent: #f0fdfa;
+  --accent-foreground: #115e59;
+  --destructive: #dc2626;
   --destructive-foreground: #ffffff;
-  --border: #e2e8f0;
-  --input: #e2e8f0;
-  --ring: #6366f1;
+  --border: #e7e2da;
+  --input: #e5dfd5;
+  --ring: #0f766e;
 }
 
 .dark {
-  --background: #09090b;
-  --foreground: #fafafa;
-  --card: #111115;
-  --card-foreground: #fafafa;
-  --popover: #141419;
-  --popover-foreground: #fafafa;
-  --primary: #6366f1;
-  --primary-foreground: #ffffff;
-  --secondary: #1c1c24;
-  --secondary-foreground: #fafafa;
-  --muted: #18181f;
-  --muted-foreground: #a1a1aa;
-  --accent: #1e1b4b;
-  --accent-foreground: #e0e7ff;
+  --background: #141210;
+  --foreground: #f5f2ed;
+  --card: #1c1917;
+  --card-foreground: #f5f2ed;
+  --popover: #221e1b;
+  --popover-foreground: #f5f2ed;
+  --sidebar: #181512;
+  --sidebar-foreground: #d6d3d1;
+  --sidebar-border: #2c2723;
+  --primary: #14b8a6;
+  --primary-foreground: #042f2e;
+  --secondary: #26221e;
+  --secondary-foreground: #f5f2ed;
+  --muted: #24201c;
+  --muted-foreground: #a8a29e;
+  --accent: #134e4a;
+  --accent-foreground: #ccfbf1;
   --destructive: #ef4444;
   --destructive-foreground: #ffffff;
-  --border: #27272f;
-  --input: #27272f;
-  --ring: #818cf8;
+  --border: #2e2924;
+  --input: #2e2924;
+  --ring: #2dd4bf;
 }
 
 * {

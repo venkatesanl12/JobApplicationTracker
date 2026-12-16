@@ -116,9 +116,9 @@ function ChartTooltip({ active, payload, label, unit = "application", clickable 
 }
 
 const MODE_COLORS: Record<string, string> = {
-  remote: "#10b981",
-  hybrid: "#6366f1",
-  onsite: "#f59e0b",
+  remote: "#0f766e",
+  hybrid: "#0284c7",
+  onsite: "#d97706",
 };
 
 export function AnalyticsDashboard({ stages, applications, onDrillDown }: AnalyticsDashboardProps) {
@@ -245,7 +245,7 @@ export function AnalyticsDashboard({ stages, applications, onDrillDown }: Analyt
               <XAxis dataKey="name" tick={{ fontSize: 11, fill: "#94a3b8" }} />
               <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: "#94a3b8" }} />
               <Tooltip
-                cursor={{ fill: "rgba(99,102,241,0.08)" }}
+                cursor={{ fill: "rgba(15,118,110,0.08)" }}
                 wrapperStyle={{ zIndex: 20, pointerEvents: "none" }}
                 content={<ChartTooltip clickable />}
               />
@@ -281,8 +281,8 @@ export function AnalyticsDashboard({ stages, applications, onDrillDown }: Analyt
             <AreaChart data={weeklyData} margin={{ top: 8, right: 12, left: -16, bottom: 8 }}>
               <defs>
                 <linearGradient id="velocityGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#6366f1" stopOpacity={0.5} />
-                  <stop offset="95%" stopColor="#6366f1" stopOpacity={0} />
+                  <stop offset="5%" stopColor="#0f766e" stopOpacity={0.35} />
+                  <stop offset="95%" stopColor="#0f766e" stopOpacity={0} />
                 </linearGradient>
               </defs>
               <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.15)" />
@@ -295,8 +295,8 @@ export function AnalyticsDashboard({ stages, applications, onDrillDown }: Analyt
               <Area
                 type="monotone"
                 dataKey="applications"
-                stroke="#818cf8"
-                strokeWidth={2}
+                stroke="#0f766e"
+                strokeWidth={2.25}
                 fillOpacity={1}
                 fill="url(#velocityGrad)"
               />
