@@ -18,11 +18,12 @@ import {
   Table2,
   TrendingUp,
 } from "lucide-react";
-import type { ApplicationDTO, StageDTO } from "@/lib/types";
+import type { AnalyticsDrillDown, ApplicationDTO, StageDTO } from "@/lib/types";
 import { cn, isOverdue } from "@/lib/utils";
 import { AboutGuide } from "./about-guide";
 import { AddApplicationDialog } from "./add-application-dialog";
 import { AnalyticsDashboard } from "./analytics-dashboard";
+import { AnalyticsDrillDownView } from "./analytics-drill-down-view";
 import { ApplicationDrawer } from "./application-drawer";
 import { ApplicationsTable } from "./applications-table";
 import { CsvDialog } from "./csv-dialog";
@@ -58,6 +59,7 @@ export function TrackerShell({
   const [stagesDialogOpen, setStagesDialogOpen] = useState(false);
   const [csvDialogOpen, setCsvDialogOpen] = useState(false);
   const [isDark, setIsDark] = useState(false);
+  const [drillDown, setDrillDown] = useState<AnalyticsDrillDown | null>(null);
 
   const refreshWorkspace = useCallback(async () => {
     const res = await fetch("/api/workspace", { cache: "no-store" });
@@ -306,6 +308,7 @@ export function TrackerShell({
                     aria-current={isActive ? "page" : undefined}
                     onClick={() => {
                       setActiveTab(item.id);
+                      setDrillDown(null);
                       window.scrollTo({ top: 0, behavior: "smooth" });
                     }}
                     className={cn(
@@ -499,8 +502,26 @@ export function TrackerShell({
           />
         )}
 
-        {activeTab === "analytics" && (
-          <AnalyticsDashboard stages={stages} applications={filteredApplications} />
+        {activeTab === "analytics" && !drillDown && (
+          <AnalyticsDashboard
+            stages={stages}
+            applications={filteredApplications}
+            onDrillDown={(target) => {
+              setDrillDown(target);
+              window.scrollTo({ top: 0, behavior: "smooth" });
+            }}
+          />
+        )}
+
+        {activeTab === "analytics" && drillDown && (
+          <AnalyticsDrillDownView
+            target={drillDown}
+            stages={stages}
+            applications={filteredApplications}
+            onBack={() => setDrillDown(null)}
+            onSelectApplication={(app) => setSelectedAppId(app.id)}
+            onMoveStage={(id, targetStageId) => handleMoveStage(id, targetStageId)}
+          />
         )}
 
         {activeTab === "table" && (
@@ -525,7 +546,10 @@ export function TrackerShell({
           <AboutGuide
             totalApplications={applications.length}
             stageCount={stages.length}
-            onGoToView={(tab) => setActiveTab(tab)}
+            onGoToView={(tab) => {
+              setActiveTab(tab);
+              setDrillDown(null);
+            }}
             onOpenAddDialog={() => {
               setAddInitialStage(stages[0]?.id ?? "wishlist");
               setAddDialogOpen(true);

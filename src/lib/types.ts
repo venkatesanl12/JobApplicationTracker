@@ -77,3 +77,19 @@ export const DEFAULT_STAGES: StageDTO[] = [
   { id: "offer", name: "Offer", color: "#10b981", position: 4, isTerminal: true },
   { id: "rejected", name: "Rejected", color: "#ef4444", position: 5, isTerminal: true },
 ];
+
+/** A chart segment the user clicked on the Analytics page, used to show its records. */
+export interface AnalyticsDrillDown {
+  kind: "stage" | "workMode" | "source" | "resumeVersion";
+  /** Stage id, raw work mode ("remote" | "hybrid" | "onsite"), source label, or resume version. */
+  value: string;
+  /** Human-readable label shown in the page header. */
+  label: string;
+  color?: string;
+}
+
+/** Label used for applications that have no source recorded. */
+export const UNKNOWN_SOURCE_LABEL = "Direct / Other";
+
+/** Label used for applications that have no resume version recorded. */
+export const UNSPECIFIED_RESUME_LABEL = "Unspecified";
