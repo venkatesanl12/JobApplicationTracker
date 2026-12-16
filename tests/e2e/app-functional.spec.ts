@@ -160,8 +160,9 @@ test.describe("CareerFlow UI Functional Tests (TC-01..TC-34)", () => {
       await expect(page.getByRole("tab", { name: "Details" })).toBeVisible();
       await page.getByRole("button", { name: "Save Changes" }).click();
 
+      page.once("dialog", (d) => d.accept());
       await page.getByRole("button", { name: "Delete Application" }).click();
-      await expect(cardHeading).toBeHidden();
+      await expect(page.getByText(companyName, { exact: true })).toHaveCount(0);
     } finally {
       // Safeguard cleanup in case UI delete step failed midway
       const ws = await (await request.get("/api/workspace")).json();
