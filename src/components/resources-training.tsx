@@ -7,6 +7,8 @@ import {
   BookOpen,
   CalendarClock,
   CheckCircle2,
+  ChevronDown,
+  ChevronRight,
   Clock,
   Columns3,
   FileSpreadsheet,
@@ -124,25 +126,84 @@ export function ResourcesTraining({
   onOpenCsvDialog,
 }: ResourcesTrainingProps) {
   const [selectedLessonId, setSelectedLessonId] = useState<string>(VIDEO_LESSONS[0].id);
+  const [expandedIds, setExpandedIds] = useState<Set<string>>(
+    () => new Set(VIDEO_LESSONS.map((l) => l.id))
+  );
+  const [currentTime, setCurrentTime] = useState(0);
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const pendingSeekRef = useRef<number | null>(null);
 
   const activeLesson =
     VIDEO_LESSONS.find((l) => l.id === selectedLessonId) ?? VIDEO_LESSONS[0];
 
+  const allExpanded = VIDEO_LESSONS.every((l) => expandedIds.has(l.id));
+
+  function toggleExpand(id: string) {
+    setExpandedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  function toggleAllExpanded() {
+    if (allExpanded) {
+      setExpandedIds(new Set());
+    } else {
+      setExpandedIds(new Set(VIDEO_LESSONS.map((l) => l.id)));
+    }
+  }
+
   function handleSelectLesson(id: string) {
+    pendingSeekRef.current = null;
     setSelectedLessonId(id);
-    if (videoRef.current) {
+    setCurrentTime(0);
+    setExpandedIds((prev) => new Set(prev).add(id));
+    if (videoRef.current && id === selectedLessonId) {
       videoRef.current.currentTime = 0;
     }
   }
 
-  function handleSeekChapter(seconds: number) {
+  function handleSeekChapter(seconds: number, lessonId?: string) {
+    if (lessonId && lessonId !== selectedLessonId) {
+      pendingSeekRef.current = seconds;
+      setSelectedLessonId(lessonId);
+      setCurrentTime(seconds);
+      setExpandedIds((prev) => new Set(prev).add(lessonId));
+      return;
+    }
+
     const el = videoRef.current;
     if (!el) return;
     el.currentTime = seconds;
+    setCurrentTime(seconds);
     void el.play().catch(() => {
       // Autoplay may be blocked if user hasn't interacted with video yet
     });
+  }
+
+  function handleVideoLoadedMetadata() {
+    const target = pendingSeekRef.current;
+    if (target === null) return;
+    pendingSeekRef.current = null;
+    const el = videoRef.current;
+    if (!el) return;
+    el.currentTime = target;
+    void el.play().catch(() => {
+      // ignore autoplay restriction
+    });
+  }
+
+  function getActiveSubChapterIndex(lesson: VideoLesson): number {
+    if (lesson.id !== activeLesson.id) return -1;
+    let activeIdx = 0;
+    for (let i = 0; i < lesson.chapters.length; i++) {
+      if (currentTime >= lesson.chapters[i].seconds) {
+        activeIdx = i;
+      }
+    }
+    return activeIdx;
   }
 
   function handleLessonAction(target: VideoLesson["actionTarget"]) {
@@ -234,6 +295,8 @@ export function ResourcesTraining({
                 controls
                 playsInline
                 preload="metadata"
+                onLoadedMetadata={handleVideoLoadedMetadata}
+                onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime)}
                 aria-label={activeLesson.title}
                 className="aspect-video w-full bg-slate-950 object-contain"
               >
@@ -283,57 +346,168 @@ export function ResourcesTraining({
           </CardContent>
         </Card>
 
-        {/* Lesson Playlist Sidebar */}
+        {/* Chapter & Sub-Chapter Tree View Sidebar */}
         <Card className="xl:col-span-4 flex flex-col">
-          <CardHeader className="border-b border-border pb-4">
-            <CardTitle className="flex items-center gap-2 text-base">
-              <Video className="h-4 w-4 text-primary" />
-              Video Curriculum
-            </CardTitle>
-            <CardDescription>Select a walkthrough to load it in the player</CardDescription>
+          <CardHeader className="border-b border-border pb-3.5">
+            <div className="flex items-center justify-between gap-2">
+              <CardTitle className="flex items-center gap-2 text-base">
+                <Video className="h-4 w-4 text-primary" />
+                Video Curriculum
+              </CardTitle>
+              <button
+                type="button"
+                onClick={toggleAllExpanded}
+                className="cursor-pointer rounded-md px-2 py-1 text-[11px] font-medium text-primary hover:bg-primary/10 transition-colors"
+              >
+                {allExpanded ? "Collapse all" : "Expand all"}
+              </button>
+            </div>
+            <CardDescription>
+              Chapters &amp; sub-chapters — click any item to jump right to it
+            </CardDescription>
           </CardHeader>
-          <CardContent className="flex-1 space-y-2.5 pt-4">
-            {VIDEO_LESSONS.map((lesson) => {
-              const isSelected = lesson.id === activeLesson.id;
-              return (
-                <button
-                  key={lesson.id}
-                  type="button"
-                  aria-pressed={isSelected}
-                  onClick={() => handleSelectLesson(lesson.id)}
-                  className={cn(
-                    "w-full cursor-pointer rounded-xl border p-3.5 text-left transition-all",
-                    isSelected
-                      ? "border-primary bg-primary/10 shadow-xs"
-                      : "border-border bg-card hover:border-primary/40 hover:bg-muted/40"
-                  )}
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <PlayCircle
-                        className={cn(
-                          "h-4 w-4 shrink-0",
-                          isSelected ? "text-primary" : "text-muted-foreground"
+          <CardContent className="flex-1 pt-4">
+            <div role="tree" aria-label="Video tutorial chapters" className="space-y-2.5">
+              {VIDEO_LESSONS.map((lesson, lessonIdx) => {
+                const isSelected = lesson.id === activeLesson.id;
+                const isExpanded = expandedIds.has(lesson.id);
+                const activeSubIdx = getActiveSubChapterIndex(lesson);
+                const chapterNum = lessonIdx + 1;
+
+                return (
+                  <div
+                    key={lesson.id}
+                    role="treeitem"
+                    aria-expanded={isExpanded}
+                    aria-selected={isSelected}
+                    className={cn(
+                      "rounded-xl border transition-colors",
+                      isSelected
+                        ? "border-primary/50 bg-primary/[0.04]"
+                        : "border-border bg-card"
+                    )}
+                  >
+                    {/* Chapter Parent Row */}
+                    <div className="flex items-start gap-1 p-2.5">
+                      <button
+                        type="button"
+                        aria-label={`${isExpanded ? "Collapse" : "Expand"} Chapter ${chapterNum}`}
+                        onClick={() => toggleExpand(lesson.id)}
+                        className="mt-0.5 flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                      >
+                        {isExpanded ? (
+                          <ChevronDown className="h-4 w-4" />
+                        ) : (
+                          <ChevronRight className="h-4 w-4" />
                         )}
-                      />
-                      <span className="font-mono text-xs font-semibold text-muted-foreground">
-                        {lesson.number}
-                      </span>
-                      <Badge variant="outline" className="text-[10px]">
-                        {lesson.level}
-                      </Badge>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => handleSelectLesson(lesson.id)}
+                        className="min-w-0 flex-1 cursor-pointer text-left"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-1.5">
+                            <PlayCircle
+                              className={cn(
+                                "h-3.5 w-3.5 shrink-0",
+                                isSelected ? "text-primary" : "text-muted-foreground"
+                              )}
+                            />
+                            <span
+                              className={cn(
+                                "font-mono text-[11px] font-semibold uppercase tracking-wide",
+                                isSelected ? "text-primary" : "text-muted-foreground"
+                              )}
+                            >
+                              Chapter {lesson.number}
+                            </span>
+                            <Badge variant="outline" className="px-1.5 py-0 text-[10px]">
+                              {lesson.level}
+                            </Badge>
+                          </div>
+                          <span className="font-mono text-[11px] text-muted-foreground">
+                            {lesson.duration}
+                          </span>
+                        </div>
+                        <p className="mt-1 text-sm font-semibold leading-snug text-foreground">
+                          {lesson.title}
+                        </p>
+                      </button>
                     </div>
-                    <span className="font-mono text-xs text-muted-foreground">
-                      {lesson.duration}
-                    </span>
+
+                    {/* Sub-Chapters Nested Tree */}
+                    {isExpanded && (
+                      <div
+                        role="group"
+                        aria-label={`Chapter ${chapterNum} sub-chapters`}
+                        className="ml-5 border-l-2 border-border/80 pb-2.5 pl-3 pr-2.5 pt-0.5 space-y-1"
+                      >
+                        {lesson.chapters.map((sub, subIdx) => {
+                          const isSubActive = isSelected && activeSubIdx === subIdx;
+                          return (
+                            <button
+                              key={sub.label}
+                              type="button"
+                              role="treeitem"
+                              aria-selected={isSubActive}
+                              onClick={() => handleSeekChapter(sub.seconds, lesson.id)}
+                              className={cn(
+                                "group relative flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs transition-colors",
+                                isSubActive
+                                  ? "bg-primary text-primary-foreground font-semibold shadow-xs"
+                                  : "text-muted-foreground hover:bg-muted/70 hover:text-foreground"
+                              )}
+                            >
+                              {/* Horizontal tree branch connector */}
+                              <span
+                                aria-hidden
+                                className={cn(
+                                  "pointer-events-none absolute -left-3 top-1/2 h-px w-2.5",
+                                  isSubActive ? "bg-primary" : "bg-border/80"
+                                )}
+                              />
+                              <span className="flex min-w-0 items-center gap-2">
+                                <Play
+                                  className={cn(
+                                    "h-3 w-3 shrink-0",
+                                    isSubActive
+                                      ? "text-primary-foreground"
+                                      : "text-primary/70 group-hover:text-primary"
+                                  )}
+                                />
+                                <span
+                                  className={cn(
+                                    "font-mono text-[11px] shrink-0",
+                                    isSubActive
+                                      ? "text-primary-foreground/80"
+                                      : "text-muted-foreground/80"
+                                  )}
+                                >
+                                  {chapterNum}.{subIdx + 1}
+                                </span>
+                                <span className="truncate">{sub.label}</span>
+                              </span>
+                              <span
+                                className={cn(
+                                  "shrink-0 font-mono text-[11px]",
+                                  isSubActive
+                                    ? "text-primary-foreground/90"
+                                    : "text-muted-foreground"
+                                )}
+                              >
+                                0:{String(sub.seconds).padStart(2, "0")}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
                   </div>
-                  <p className="mt-2 text-sm font-semibold text-foreground">{lesson.title}</p>
-                  <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">
-                    {lesson.summary}
-                  </p>
-                </button>
-              );
-            })}
+                );
+              })}
+            </div>
           </CardContent>
         </Card>
       </div>
