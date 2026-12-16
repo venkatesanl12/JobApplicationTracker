@@ -285,15 +285,15 @@ export function TrackerShell({
         <div className="space-y-6">
           {/* Brand */}
           <div className="flex items-center gap-3 border-b border-sidebar-border pb-4">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm shadow-blue-600/30">
               <Briefcase className="h-5 w-5" />
             </div>
             <div className="min-w-0">
-              <h1 className="truncate text-base font-bold tracking-tight text-foreground">
+              <h1 className="truncate text-base font-bold tracking-tight text-slate-50">
                 CareerFlow
               </h1>
-              <span className="mt-0.5 inline-flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground">
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-600 dark:bg-emerald-400" />
+              <span className="mt-0.5 inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-400">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
                 Live Postgres
               </span>
             </div>
@@ -301,7 +301,7 @@ export function TrackerShell({
 
           {/* Primary Nav */}
           <div>
-            <p className="px-2.5 pb-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+            <p className="px-2.5 pb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
               Workspace
             </p>
             <nav className="space-y-1">
@@ -321,8 +321,8 @@ export function TrackerShell({
                     className={cn(
                       "flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-left text-sm font-medium transition-colors cursor-pointer",
                       isActive
-                        ? "bg-primary text-primary-foreground shadow-sm"
-                        : "text-sidebar-foreground hover:bg-background/70 hover:text-foreground"
+                        ? "bg-primary text-primary-foreground shadow-sm shadow-blue-600/25"
+                        : "text-slate-300 hover:bg-white/8 hover:text-white"
                     )}
                   >
                     <span className="flex min-w-0 items-center gap-2.5">
@@ -334,8 +334,8 @@ export function TrackerShell({
                         className={cn(
                           "rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums",
                           isActive
-                            ? "bg-primary-foreground/20 text-primary-foreground"
-                            : "bg-background/80 text-muted-foreground border border-sidebar-border"
+                            ? "bg-white/20 text-white"
+                            : "bg-white/10 text-slate-300"
                         )}
                       >
                         {item.badge}
@@ -350,25 +350,25 @@ export function TrackerShell({
 
         {/* Bottom Sidebar Summary & Theme Toggle */}
         <div className="space-y-3 border-t border-sidebar-border pt-4">
-          <div className="rounded-xl border border-sidebar-border bg-card/75 p-3">
-            <p className="pb-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+          <div className="rounded-xl border border-white/10 bg-white/5 p-3">
+            <p className="pb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
               Quick Pulse
             </p>
-            <div className="space-y-1.5 text-xs text-muted-foreground">
+            <div className="space-y-1.5 text-xs text-slate-400">
               <div className="flex items-center justify-between">
                 <span>Active Roles</span>
-                <span className="font-semibold text-foreground tabular-nums">{kpis.active}</span>
+                <span className="font-semibold text-slate-100 tabular-nums">{kpis.active}</span>
               </div>
               <div className="flex items-center justify-between">
                 <span>Pipeline Stages</span>
-                <span className="font-semibold text-foreground tabular-nums">{stages.length}</span>
+                <span className="font-semibold text-slate-100 tabular-nums">{stages.length}</span>
               </div>
               <div className="flex items-center justify-between">
                 <span>Overdue Follow-ups</span>
                 <span
                   className={cn(
                     "font-semibold tabular-nums",
-                    kpis.overdueFollowUps > 0 ? "text-rose-600 dark:text-rose-400" : "text-foreground"
+                    kpis.overdueFollowUps > 0 ? "text-rose-400" : "text-slate-100"
                   )}
                 >
                   {kpis.overdueFollowUps}
@@ -380,13 +380,13 @@ export function TrackerShell({
           <button
             type="button"
             onClick={toggleTheme}
-            className="flex w-full items-center justify-between rounded-xl border border-sidebar-border bg-card/75 px-3 py-2 text-xs font-medium text-sidebar-foreground transition-colors hover:bg-card hover:text-foreground cursor-pointer"
+            className="flex w-full items-center justify-between rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs font-medium text-slate-200 transition-colors hover:bg-white/10 hover:text-white cursor-pointer"
           >
             <span className="flex items-center gap-2">
-              {isDark ? <Sun className="h-3.5 w-3.5 text-amber-400" /> : <Moon className="h-3.5 w-3.5 text-primary" />}
-              {isDark ? "Warm Espresso" : "Warm Editorial"}
+              {isDark ? <Sun className="h-3.5 w-3.5 text-amber-400" /> : <Moon className="h-3.5 w-3.5 text-blue-400" />}
+              {isDark ? "Slate Dark" : "Executive Slate"}
             </span>
-            <span className="text-[11px] text-muted-foreground">
+            <span className="text-[11px] text-slate-400">
               {isDark ? "Light" : "Dark"}
             </span>
           </button>
@@ -396,7 +396,7 @@ export function TrackerShell({
       {/* Right Main Area */}
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Slim Contextual Top Command Header */}
-        <header className="sticky top-0 z-30 border-b border-border bg-background/90 backdrop-blur-md">
+        <header className="sticky top-0 z-30 border-b border-border bg-card/95 backdrop-blur-md">
           <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
             <div className="flex items-center gap-3 min-w-0">
               <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm lg:hidden">
@@ -452,7 +452,7 @@ export function TrackerShell({
           </div>
 
           {/* Mobile / Tablet Compact Navigation Strip */}
-          <div className="border-t border-border bg-sidebar/70 px-4 py-2 sm:px-6 lg:hidden">
+          <div className="border-t border-sidebar-border bg-sidebar px-4 py-2 sm:px-6 lg:hidden">
             <nav className="flex items-center gap-1.5 overflow-x-auto">
               {navItems.map((item) => {
                 const Icon = item.icon;
@@ -471,7 +471,7 @@ export function TrackerShell({
                       "flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer",
                       isActive
                         ? "bg-primary text-primary-foreground shadow-sm"
-                        : "text-sidebar-foreground hover:bg-card hover:text-foreground"
+                        : "text-slate-300 hover:bg-white/10 hover:text-white"
                     )}
                   >
                     <Icon className="h-3.5 w-3.5" />
@@ -481,8 +481,8 @@ export function TrackerShell({
                         className={cn(
                           "rounded-full px-1.5 py-0.2 text-[10px] font-semibold tabular-nums",
                           isActive
-                            ? "bg-primary-foreground/20 text-primary-foreground"
-                            : "bg-background/80 text-muted-foreground"
+                            ? "bg-white/20 text-white"
+                            : "bg-white/10 text-slate-300"
                         )}
                       >
                         {item.badge}
