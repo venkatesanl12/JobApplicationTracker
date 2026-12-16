@@ -44,9 +44,9 @@ test.describe("CareerFlow UI Functional Tests (TC-01..TC-34)", () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/");
 
-    // Desktop sidebar is hidden on mobile, mobile nav buttons are visible
+    // Desktop sidebar is hidden on mobile, mobile nav buttons are visible inside header
     await expect(page.getByLabel("Job Tracker Views")).toBeHidden();
-    await page.getByRole("button", { name: /^Kanban/ }).click();
+    await page.locator("header").getByRole("button", { name: /^Kanban/ }).click();
     await expect(page.getByRole("heading", { name: "Pipeline Board" })).toBeVisible();
   });
 
@@ -60,10 +60,10 @@ test.describe("CareerFlow UI Functional Tests (TC-01..TC-34)", () => {
     const rowsBefore = await page.locator("tbody tr").count();
     expect(rowsBefore).toBeGreaterThan(0);
 
-    // Search for a known non-matching query
+    // Search for a known non-matching query (table renders empty-state row)
     const searchInput = page.getByPlaceholder("Search company, role, tags, resume...");
     await searchInput.fill("__nonexistent_company_xyz__");
-    await expect(page.locator("tbody tr")).toHaveCount(0);
+    await expect(page.locator("tbody")).toContainText(/no applications/i);
 
     // Clear search and test Overdue KPI toggle
     await searchInput.fill("");
@@ -145,7 +145,7 @@ test.describe("CareerFlow UI Functional Tests (TC-01..TC-34)", () => {
       await page.getByLabel("Job Tracker Views").getByRole("button", { name: /^Kanban/ }).click();
 
       // Open Add Application dialog
-      await page.getByRole("button", { name: "Add Application" }).click();
+      await page.getByRole("button", { name: "Add Application", exact: true }).click();
       const dialog = page.getByRole("dialog");
       await dialog.getByPlaceholder("e.g., Vercel").fill(companyName);
       await dialog.getByPlaceholder("e.g., Senior Full-Stack Engineer").fill("Staff QA Engineer");
