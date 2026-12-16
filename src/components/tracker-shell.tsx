@@ -10,6 +10,7 @@ import {
   Columns3,
   FileSpreadsheet,
   GraduationCap,
+  Home,
   Info,
   Kanban,
   Moon,
@@ -221,6 +222,12 @@ export function TrackerShell({
     }
   }
 
+  function goHome() {
+    setActiveTab("about");
+    setDrillDown(null);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
   const viewMeta: Record<typeof activeTab, { title: string; subtitle: string }> = {
     about: {
       title: "About CareerFlow",
@@ -297,13 +304,19 @@ export function TrackerShell({
         className="hidden lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-64 lg:shrink-0 lg:flex-col lg:justify-between border-r border-sidebar-border bg-sidebar px-4 py-5"
       >
         <div className="space-y-6">
-          {/* Brand */}
-          <div className="flex items-center gap-3 border-b border-sidebar-border pb-4">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm shadow-blue-600/30">
+          {/* Brand (clicks to Home Page) */}
+          <button
+            type="button"
+            onClick={goHome}
+            title="CareerFlow — Home Page"
+            aria-label="CareerFlow — Go to Home Page"
+            className="group flex w-full cursor-pointer items-center gap-3 border-b border-sidebar-border pb-4 text-left transition-opacity hover:opacity-90"
+          >
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm shadow-blue-600/30 transition-transform group-hover:scale-105">
               <Briefcase className="h-5 w-5" />
             </div>
             <div className="min-w-0">
-              <h1 className="truncate text-base font-bold tracking-tight text-slate-50">
+              <h1 className="truncate text-base font-bold tracking-tight text-slate-50 group-hover:text-white">
                 CareerFlow
               </h1>
               <span className="mt-0.5 inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-400">
@@ -311,7 +324,7 @@ export function TrackerShell({
                 Live Postgres
               </span>
             </div>
-          </div>
+          </button>
 
           {/* Primary Nav */}
           <div>
@@ -413,9 +426,15 @@ export function TrackerShell({
         <header className="sticky top-0 z-30 border-b border-border bg-card/95 backdrop-blur-md">
           <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
             <div className="flex items-center gap-3 min-w-0">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm lg:hidden">
+              <button
+                type="button"
+                onClick={goHome}
+                title="CareerFlow — Home Page"
+                aria-label="CareerFlow — Go to Home Page"
+                className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm transition-transform hover:scale-105 lg:hidden"
+              >
                 <Briefcase className="h-4 w-4" />
-              </div>
+              </button>
               <div className="min-w-0">
                 <h2 className="truncate text-lg font-bold tracking-tight text-foreground">
                   {viewMeta[activeTab].title}
@@ -427,6 +446,15 @@ export function TrackerShell({
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
+              <Button
+                variant={activeTab === "about" ? "secondary" : "outline"}
+                size="icon"
+                onClick={goHome}
+                title="Home Page"
+                aria-label="Home Page"
+              >
+                <Home className="h-4 w-4" />
+              </Button>
               <Button
                 variant="outline"
                 size="sm"

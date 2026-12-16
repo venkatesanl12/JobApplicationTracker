@@ -38,6 +38,16 @@ test.describe("CareerFlow UI Functional Tests (TC-01..TC-34)", () => {
     await page.getByRole("button", { name: /Analytics & Interactive Drill-Downs/ }).click();
     await expect(video).toHaveAttribute("src", "/tutorials/02-analytics-drilldowns.webm");
 
+    // Clicking Home icon returns to Home Page
+    await page.getByRole("button", { name: "Home Page", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "About CareerFlow" })).toBeVisible();
+
+    // Navigate away and click CareerFlow brand icon to return to Home Page
+    await sidebar.getByRole("button", { name: /^Kanban/ }).click();
+    await expect(page.getByRole("heading", { name: "Pipeline Board" })).toBeVisible();
+    await sidebar.getByRole("button", { name: "CareerFlow — Go to Home Page" }).click();
+    await expect(page.getByRole("heading", { name: "About CareerFlow" })).toBeVisible();
+
     // Theme toggle persists across reload
     await sidebar.getByRole("button", { name: /Executive Slate/ }).click();
     await expect(page.locator("html")).toHaveClass(/dark/);
