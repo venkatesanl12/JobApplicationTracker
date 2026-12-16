@@ -20,7 +20,7 @@ import {
 } from "lucide-react";
 import type { ApplicationDTO, StageDTO } from "@/lib/types";
 import { cn, isOverdue } from "@/lib/utils";
-import { AboutGuide, AboutHomeSection } from "./about-guide";
+import { AboutGuide } from "./about-guide";
 import { AddApplicationDialog } from "./add-application-dialog";
 import { AnalyticsDashboard } from "./analytics-dashboard";
 import { ApplicationDrawer } from "./application-drawer";
@@ -535,22 +535,6 @@ export function TrackerShell({
           />
         )}
 
-        {activeTab !== "about" && (
-          <AboutHomeSection
-            onOpenFullGuide={() => {
-              setActiveTab("about");
-              window.scrollTo({ top: 0, behavior: "smooth" });
-            }}
-            onOpenAddDialog={() => {
-              setAddInitialStage(stages[0]?.id ?? "wishlist");
-              setAddDialogOpen(true);
-            }}
-            onGoToView={(tab) => {
-              setActiveTab(tab);
-              window.scrollTo({ top: 0, behavior: "smooth" });
-            }}
-          />
-        )}
       </main>
       </div>
 

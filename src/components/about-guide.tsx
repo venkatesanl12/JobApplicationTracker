@@ -2,7 +2,6 @@
 
 import React from "react";
 import {
-  ArrowRight,
   BarChart3,
   BookOpen,
   Briefcase,
@@ -32,18 +31,10 @@ interface AboutGuideProps {
   onOpenCsvDialog: () => void;
 }
 
-interface AboutHomeSectionProps {
-  onOpenFullGuide: () => void;
-  onOpenAddDialog: () => void;
-  onGoToView: (tab: "kanban" | "analytics" | "table" | "schedule") => void;
-}
-
 const HOW_TO_STEPS = [
   {
     step: "01",
     title: "Add & Categorize Applications",
-    shortSummary:
-      "Click Add Application (or + inside any column) to save the company, role, salary range, job link, resume version, and follow-up date.",
     icon: Plus,
     accent: "text-indigo-400 bg-indigo-500/15 border-indigo-500/30",
     description:
@@ -56,8 +47,6 @@ const HOW_TO_STEPS = [
   {
     step: "02",
     title: "Move Roles Across Your Pipeline",
-    shortSummary:
-      "Drag and drop cards across Kanban columns as your application advances, or customize stages anytime with Columns.",
     icon: Kanban,
     accent: "text-violet-400 bg-violet-500/15 border-violet-500/30",
     description:
@@ -70,8 +59,6 @@ const HOW_TO_STEPS = [
   {
     step: "03",
     title: "Manage Details, Interviews & Contacts",
-    shortSummary:
-      "Click any card or table row to edit details, schedule interview rounds, store recruiter contacts, and log timeline notes.",
     icon: Users,
     accent: "text-sky-400 bg-sky-500/15 border-sky-500/30",
     description:
@@ -85,8 +72,6 @@ const HOW_TO_STEPS = [
   {
     step: "04",
     title: "Stay Ahead of Interviews & Follow-ups",
-    shortSummary:
-      "Use the Schedule tab to join upcoming interviews, mark rounds complete, and manage or snooze follow-up reminders.",
     icon: CalendarClock,
     accent: "text-amber-400 bg-amber-500/15 border-amber-500/30",
     description:
@@ -99,8 +84,6 @@ const HOW_TO_STEPS = [
   {
     step: "05",
     title: "Search, Filter & Analyze Your Funnel",
-    shortSummary:
-      "Filter by keyword, stage, priority, or work mode, and check Analytics to see response rates and top-performing resumes.",
     icon: BarChart3,
     accent: "text-emerald-400 bg-emerald-500/15 border-emerald-500/30",
     description:
@@ -113,8 +96,6 @@ const HOW_TO_STEPS = [
   {
     step: "06",
     title: "Import & Export Spreadsheets (CSV)",
-    shortSummary:
-      "Download a CSV template to bulk-import existing applications from a spreadsheet, or export a backup anytime.",
     icon: FileSpreadsheet,
     accent: "text-rose-400 bg-rose-500/15 border-rose-500/30",
     description:
@@ -152,131 +133,6 @@ const VIEW_SUMMARIES = [
     summary: "Dedicated agenda for upcoming interview rounds, video call links, and overdue or upcoming follow-ups.",
   },
 ];
-
-export function AboutHomeSection({
-  onOpenFullGuide,
-  onOpenAddDialog,
-  onGoToView,
-}: AboutHomeSectionProps) {
-  return (
-    <section
-      id="about-job-tracker"
-      aria-labelledby="about-job-tracker-heading"
-      className="rounded-2xl border border-border bg-card/80 p-5 sm:p-6"
-    >
-      <div className="flex flex-col gap-4 border-b border-border pb-4 lg:flex-row lg:items-center lg:justify-between">
-        <div className="space-y-1.5">
-          <div className="flex flex-wrap items-center gap-2">
-            <Badge variant="outline" className="gap-1 border-primary/30 bg-primary/10 text-primary">
-              <Sparkles className="h-3 w-3" />
-              User Guide
-            </Badge>
-            <span className="text-xs text-muted-foreground">
-              Everything you need to organize your job search
-            </span>
-          </div>
-          <h2
-            id="about-job-tracker-heading"
-            className="text-lg font-bold tracking-tight text-foreground sm:text-xl"
-          >
-            About Job Tracker
-          </h2>
-          <p className="max-w-3xl text-xs leading-relaxed text-muted-foreground sm:text-sm">
-            CareerFlow Job Tracker helps you organize every job application in one workspace—from
-            saving roles to tracking interviews, recruiter contacts, follow-ups, and offers. Every
-            change you make is saved automatically.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
-          <Button size="sm" onClick={onOpenAddDialog}>
-            <Plus className="h-3.5 w-3.5" />
-            Add Application
-          </Button>
-          <Button variant="outline" size="sm" onClick={onOpenFullGuide}>
-            <BookOpen className="h-3.5 w-3.5" />
-            Open Full Guide
-            <ArrowRight className="h-3.5 w-3.5" />
-          </Button>
-        </div>
-      </div>
-
-      <div className="mt-4">
-        <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-          How to Use This Application
-        </h3>
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
-          {HOW_TO_STEPS.map((item) => {
-            const Icon = item.icon;
-            return (
-              <div
-                key={item.step}
-                className="rounded-xl border border-border bg-background/50 p-3.5 transition-colors hover:border-primary/40"
-              >
-                <div className="flex items-center gap-2.5">
-                  <span
-                    className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border ${item.accent}`}
-                  >
-                    <Icon className="h-3.5 w-3.5" />
-                  </span>
-                  <div className="min-w-0">
-                    <span className="block font-mono text-[10px] font-semibold text-muted-foreground">
-                      STEP {item.step}
-                    </span>
-                    <h4 className="truncate text-sm font-semibold text-foreground">
-                      {item.title}
-                    </h4>
-                  </div>
-                </div>
-                <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
-                  {item.shortSummary}
-                </p>
-              </div>
-            );
-          })}
-        </div>
-      </div>
-
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border/80 bg-muted/30 px-3.5 py-2.5 text-xs text-muted-foreground">
-        <span>
-          Quick tip: Switch between{" "}
-          <button
-            type="button"
-            onClick={() => onGoToView("kanban")}
-            className="font-medium text-foreground hover:text-primary hover:underline cursor-pointer"
-          >
-            Kanban
-          </button>
-          ,{" "}
-          <button
-            type="button"
-            onClick={() => onGoToView("table")}
-            className="font-medium text-foreground hover:text-primary hover:underline cursor-pointer"
-          >
-            Table
-          </button>
-          ,{" "}
-          <button
-            type="button"
-            onClick={() => onGoToView("schedule")}
-            className="font-medium text-foreground hover:text-primary hover:underline cursor-pointer"
-          >
-            Schedule
-          </button>
-          , and{" "}
-          <button
-            type="button"
-            onClick={() => onGoToView("analytics")}
-            className="font-medium text-foreground hover:text-primary hover:underline cursor-pointer"
-          >
-            Analytics
-          </button>{" "}
-          anytime—your search and filters stay active across views.
-        </span>
-      </div>
-    </section>
-  );
-}
 
 export function AboutGuide({
   totalApplications,
