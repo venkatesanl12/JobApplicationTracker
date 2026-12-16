@@ -9,9 +9,9 @@
     "lint": "eslint",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:integration": "vitest run --config vitest.integration.config.ts",
+    "test:integration": "playwright test --project=functional-integration",
     "test:e2e": "playwright test",
-    "test:all": "vitest run && vitest run --config vitest.integration.config.ts && playwright test",
+    "test:all": "vitest run && playwright test",
     "db:push": "dotenv -e .env.local -- drizzle-kit push",
     "db:generate": "drizzle-kit generate",
     "db:seed": "dotenv -e .env.local -- tsx src/db/seed.ts"

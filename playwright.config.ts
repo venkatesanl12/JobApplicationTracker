@@ -1,7 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 
 export default defineConfig({
-  testDir: "./tests/e2e",
+  testDir: "./tests",
   fullyParallel: false,
   workers: 1,
   retries: process.env.CI ? 1 : 0,
@@ -13,7 +13,14 @@ export default defineConfig({
   },
   projects: [
     {
-      name: "chromium",
+      name: "functional-integration",
+      testDir: "./tests/integration",
+      testMatch: /.*\.integration\.spec\.ts/,
+    },
+    {
+      name: "e2e-chromium",
+      testDir: "./tests/e2e",
+      testMatch: /.*\.spec\.ts/,
       use: { ...devices["Desktop Chrome"] },
     },
   ],

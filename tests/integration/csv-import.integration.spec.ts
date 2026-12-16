@@ -1,20 +1,20 @@
-import { afterEach, describe, expect, it } from "vitest";
-import { POST as createApplications } from "@/app/api/applications/route";
-import { GET as getWorkspace } from "@/app/api/workspace/route";
-import { applicationsToCsv, parseApplicationsCsv } from "@/lib/csv";
-import type { ApplicationDTO, StageDTO } from "@/lib/types";
-import { cleanupTestApplication, jsonReq } from "./helpers";
+import { expect, test } from "@playwright/test";
+import { applicationsToCsv, parseApplicationsCsv } from "../../src/lib/csv";
+import type { ApplicationDTO, StageDTO } from "../../src/lib/types";
+import { cleanupTestApplication } from "./helpers";
 
-describe("CSV Bulk Import & Round-Trip — Functional Integration", () => {
+test.describe("CSV Bulk Import & Round-Trip — Functional Integration", () => {
   const importedIds: number[] = [];
 
-  afterEach(async () => {
+  test.afterEach(async ({ request }) => {
     while (importedIds.length > 0) {
-      await cleanupTestApplication(importedIds.pop() ?? null);
+      await cleanupTestApplication(request, importedIds.pop() ?? null);
     }
   });
 
-  it("parses CSV, bulk-imports into Postgres with unknown-stage fallback, and round-trips to CSV", async () => {
+  test("parses CSV, bulk-imports into Postgres with unknown-stage fallback, and round-trips to CSV", async ({
+    request,
+  }) => {
     const tag = `CsvInt-${Date.now()}`;
     const rawCsv = [
       "company,role,stageId,workMode,location,salaryMin,salaryMax,priority,source,resumeVersion,tags,notes",
@@ -25,13 +25,13 @@ describe("CSV Bulk Import & Round-Trip — Functional Integration", () => {
     const parsedItems = parseApplicationsCsv(rawCsv);
     expect(parsedItems).toHaveLength(2);
 
-    const importRes = await createApplications(
-      jsonReq("http://localhost/api/applications", "POST", { items: parsedItems })
-    );
-    expect(importRes.status).toBe(201);
+    const importRes = await request.post("/api/applications", {
+      data: { items: parsedItems },
+    });
+    expect(importRes.status()).toBe(201);
     expect((await importRes.json()).importedCount).toBe(2);
 
-    const ws = (await (await getWorkspace()).json()) as {
+    const ws = (await (await request.get("/api/workspace")).json()) as {
       stages: StageDTO[];
       applications: ApplicationDTO[];
     };
@@ -46,24 +46,21 @@ describe("CSV Bulk Import & Round-Trip — Functional Integration", () => {
     expect(alpha?.stageId).toBe("applied");
     expect(alpha?.location).toBe("Austin, TX");
     expect(alpha?.tags).toEqual(["Cloud", "Go"]);
-    expect(alpha?.activities.some((a) => a.message.includes(`Imported Staff Engineer`))).toBe(
+    expect(alpha?.activities.some((a) => a.message.includes("Imported Staff Engineer"))).toBe(
       true
     );
-
-    // Unknown stage falls back to the first valid stage in DB
     expect(beta?.stageId).toBe(ws.stages[0].id);
 
-    // Round-trip back through applicationsToCsv
     const exported = applicationsToCsv([alpha!, beta!]);
     expect(exported).toContain(`${tag}-Alpha`);
     expect(exported).toContain('"Austin, TX"');
     expect(exported).toContain(`${tag}-Beta`);
   });
 
-  it("rejects empty bulk import arrays with 400", async () => {
-    const res = await createApplications(
-      jsonReq("http://localhost/api/applications", "POST", { items: [] })
-    );
-    expect(res.status).toBe(400);
+  test("rejects empty bulk import arrays with 400", async ({ request }) => {
+    const res = await request.post("/api/applications", {
+      data: { items: [] },
+    });
+    expect(res.status()).toBe(400);
   });
 });
